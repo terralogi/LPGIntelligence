@@ -45,11 +45,11 @@ LPGDel is a comprehensive multi-sided logistics and coordination platform design
 
 ### GraphQL Federation Backend
 - **API Gateway**: Apollo Gateway (GraphQL Federation)
-- **Microservices**: Separate GraphQL services for different domains
-  - Brands Service (Node.js/TypeScript)
-  - Cylinders Service (Node.js/TypeScript) 
-  - Orders Service (Node.js/TypeScript)
-  - Payments Service (Python/FastAPI for M-Pesa integration)
+- **Microservices**: Separate Django GraphQL services for different domains
+  - Brands Service (Django + Graphene)
+  - Cylinders Service (Django + Graphene) 
+  - Orders Service (Django + Graphene)
+  - Payments Service (Django + Graphene with M-Pesa integration)
 - **Database**: PostgreSQL (shared across services) + Redis (cache/sessions)
 - **Background Tasks**: Celery + Redis (for async operations)
 - **Authentication**: JWT tokens with GraphQL context

@@ -127,9 +127,9 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 ```
 
 ### MVP Technology Stack
-- **Backend**: GraphQL Federation with Apollo Server + Node.js/Python microservices
+- **Backend**: Django + Graphene GraphQL with Apollo Federation
 - **API Gateway**: Apollo Gateway for GraphQL Federation
-- **Microservices**: Separate GraphQL services for Brands, Cylinders, Orders, Payments
+- **Microservices**: Separate Django GraphQL services for Brands, Cylinders, Orders, Payments
 - **Database**: PostgreSQL (shared) + Redis (cache/sessions)
 - **Frontend**: Next.js (web dashboard), React Native (mobile apps)
 - **Mobile Apps**: React Native for Vendor app & Distributor app
@@ -137,7 +137,7 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 - **Payments**: M-Pesa API integration
 - **Maps**: Google Maps API for route optimization
 - **Notifications**: WhatsApp Business API for messaging
-- **Monitoring**: GraphQL metrics + basic error tracking
+- **Monitoring**: GraphQL metrics + Django logging
 
 ## 📊 Expected Business Impact
 
@@ -176,8 +176,8 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 ### Prerequisites (Simplified)
 ```bash
 # Required software
-Node.js >= 18 (for GraphQL Federation Gateway & Services)
-Python >= 3.9 (for Payments service)
+Python >= 3.9 (for Django GraphQL services)
+Node.js >= 18 (for Apollo Gateway only)
 PostgreSQL >= 12
 Redis >= 6
 Docker & Docker Compose
@@ -189,32 +189,35 @@ Docker & Docker Compose
 git clone https://github.com/yourusername/LPGDel.git
 cd LPGDel
 
-# Backend setup (GraphQL Federation)
-npm install  # Install Node.js dependencies
+# Backend setup (Django GraphQL Federation)
+cd backend
 pip install -r requirements.txt  # Install Python dependencies
+cd gateway && npm install && cd .. # Install Node.js dependencies for Gateway
 
 # Frontend setup
-cd frontend && npm install
+cd ../frontend && npm install
 cd ../vendor_app && npm install
 cd ../distributor_app && npm install
 
 # Environment setup
+cd ../backend
 cp .env.example .env
 # Edit .env with your settings
 
 # Database setup
-npm run db:migrate
-npm run db:seed
+python manage.py migrate
+python manage.py create_sample_data
 
 # Start with Docker Compose (Recommended)
-docker-compose up -d
+cd .. && docker-compose up -d
 
 # Or start manually
-npm run start:gateway     # GraphQL Federation Gateway
-npm run start:services    # All microservices
-cd frontend && npm run dev   # Web dashboard
-cd vendor_app && npm start   # Vendor mobile app
-cd distributor_app && npm start   # Distributor mobile app
+cd backend
+python manage.py runserver  # Django GraphQL API
+cd gateway && npm run dev    # Apollo Federation Gateway
+cd ../../frontend && npm run dev   # Web dashboard
+cd ../vendor_app && npm start      # Vendor mobile app
+cd ../distributor_app && npm start # Distributor mobile app
 ```
 
 ### MVP Environment Configuration
@@ -346,14 +349,15 @@ volumes:
 git checkout -b feature/your-feature
 
 # Testing requirements
-npm test                         # GraphQL services tests
+pytest tests/ --cov=80             # Django services tests
+npm test                         # Apollo Gateway tests
 npm run test:integration         # Federation integration tests
 npm run test:mobile             # React Native tests
-npm run lint                     # ESLint for JavaScript/TypeScript
-pytest tests/                   # Python services tests (payments)
+flake8 . --max-line-length=88   # Python linting
+pylint services/                 # Python code quality
 
 # BCRM compliance check
-npm run check:bcrm-compliance
+python manage.py check_bcrm_compliance
 
 # GraphQL schema validation
 npm run validate:schema
