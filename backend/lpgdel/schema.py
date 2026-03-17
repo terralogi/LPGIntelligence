@@ -1,4 +1,5 @@
 import graphene
+import graphql_jwt
 
 from brands.schema import Query as BrandsQuery, Mutation as BrandsMutation
 from plants.schema import Query as PlantsQuery, Mutation as PlantsMutation
@@ -19,7 +20,13 @@ class Query(
     PaymentsQuery,
     graphene.ObjectType,
 ):
-    pass
+    me = graphene.Field("brands.schema.BrandType")
+
+    def resolve_me(root, info):
+        user = info.context.user
+        if user.is_authenticated:
+            return user
+        return None
 
 
 class Mutation(
@@ -32,7 +39,10 @@ class Mutation(
     PaymentsMutation,
     graphene.ObjectType,
 ):
-    pass
+    # JWT auth mutations
+    token_auth = graphql_jwt.ObtainJSONWebToken.Field()
+    verify_token = graphql_jwt.Verify.Field()
+    refresh_token = graphql_jwt.Refresh.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)

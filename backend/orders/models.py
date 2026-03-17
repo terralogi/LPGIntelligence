@@ -88,6 +88,14 @@ class Order(TimestampedModel):
     def grand_total_kes(self):
         return self.total_amount_kes + self.delivery_fee_kes
 
+    def recalculate_total(self):
+        """Sum all line_total_kes from child items and persist."""
+        from django.db.models import Sum
+        total = self.items.aggregate(s=Sum("line_total_kes"))["s"] or 0
+        if total != self.total_amount_kes:
+            self.total_amount_kes = total
+            self.save(update_fields=["total_amount_kes", "updated_at"])
+
 
 class OrderItem(TimestampedModel):
     """
@@ -123,3 +131,5 @@ class OrderItem(TimestampedModel):
     def save(self, *args, **kwargs):
         self.line_total_kes = self.quantity * self.unit_price_kes
         super().save(*args, **kwargs)
+        # Keep parent Order.total_amount_kes in sync
+        self.order.recalculate_total()

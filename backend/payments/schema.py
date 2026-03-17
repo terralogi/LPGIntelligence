@@ -1,5 +1,6 @@
 import graphene
 from graphene_django import DjangoObjectType
+from django.utils import timezone
 
 from .models import Payment
 
@@ -8,11 +9,6 @@ class PaymentType(DjangoObjectType):
     class Meta:
         model = Payment
         fields = "__all__"
-
-    def resolve_order(self, info):
-        # order FK is PROTECT so always present; no dataloader needed for single FK
-        # but if queried in a list context the brand/vendor loaders handle that
-        return self.order
 
 
 class Query(graphene.ObjectType):
@@ -26,5 +22,56 @@ class Query(graphene.ObjectType):
         return Payment.objects.filter(order_id=order_id)
 
 
+# ---------- Mutations ----------
+
+
+def _require_auth(info):
+    user = info.context.user
+    if not user or not user.is_authenticated:
+        raise PermissionError("Authentication required.")
+    return user
+
+
+class RecordPayment(graphene.Mutation):
+    """
+    Record a payment against an order.
+
+    Automatically syncs the order's payment_status (unpaid / partial / paid).
+    """
+
+    class Arguments:
+        order_id = graphene.ID(required=True)
+        method = graphene.String(required=True)
+        amount_kes = graphene.Decimal(required=True)
+        mpesa_receipt = graphene.String()
+        mpesa_phone = graphene.String()
+        notes = graphene.String()
+
+    payment = graphene.Field(PaymentType)
+    ok = graphene.Boolean()
+
+    def mutate(root, info, order_id, method, amount_kes, **kwargs):
+        user = _require_auth(info)
+
+        valid_methods = dict(Payment.METHOD_CHOICES)
+        if method not in valid_methods:
+            raise ValueError(f"Invalid method: {method}. Use: {list(valid_methods)}")
+
+        payment = Payment(
+            order_id=order_id,
+            payer=user,
+            method=method,
+            amount_kes=amount_kes,
+            status="completed",
+            paid_at=timezone.now(),
+            mpesa_receipt=kwargs.get("mpesa_receipt", ""),
+            mpesa_phone=kwargs.get("mpesa_phone", ""),
+            notes=kwargs.get("notes", ""),
+        )
+        payment.full_clean()
+        payment.save()  # triggers _sync_order_payment_status
+        return RecordPayment(payment=payment, ok=True)
+
+
 class Mutation(graphene.ObjectType):
-    pass
+    record_payment = RecordPayment.Field()

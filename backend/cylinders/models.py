@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.db.models import Q, F, CheckConstraint
 from django.core.validators import RegexValidator
 
 from core.models import TimestampedModel
@@ -75,6 +76,18 @@ class Cylinder(TimestampedModel):
             models.Index(fields=["status"]),
             models.Index(fields=["brand", "size"]),
             models.Index(fields=["is_active"]),
+        ]
+        constraints = [
+            # Exactly one holder must be set (or none when condemned)
+            CheckConstraint(
+                condition=(
+                    Q(current_plant__isnull=False, current_distributor__isnull=True, current_vendor__isnull=True)
+                    | Q(current_plant__isnull=True, current_distributor__isnull=False, current_vendor__isnull=True)
+                    | Q(current_plant__isnull=True, current_distributor__isnull=True, current_vendor__isnull=False)
+                    | Q(current_plant__isnull=True, current_distributor__isnull=True, current_vendor__isnull=True)
+                ),
+                name="cylinder_at_most_one_holder",
+            ),
         ]
 
     def __str__(self):
@@ -189,13 +202,33 @@ class CylinderInventory(TimestampedModel):
     class Meta:
         db_table = "cylinder_inventory"
         constraints = [
+            # Exactly one holder per row
+            CheckConstraint(
+                condition=(
+                    Q(plant__isnull=False, distributor__isnull=True, vendor__isnull=True)
+                    | Q(plant__isnull=True, distributor__isnull=False, vendor__isnull=True)
+                    | Q(plant__isnull=True, distributor__isnull=True, vendor__isnull=False)
+                ),
+                name="inventory_exactly_one_holder",
+            ),
+            # One row per (plant, brand, size, status)
             models.UniqueConstraint(
-                fields=[
-                    "plant", "distributor", "vendor",
-                    "brand", "cylinder_size", "cylinder_status",
-                ],
-                name="unique_inventory_slot",
-            )
+                fields=["plant", "brand", "cylinder_size", "cylinder_status"],
+                condition=Q(plant__isnull=False),
+                name="unique_inventory_plant",
+            ),
+            # One row per (distributor, brand, size, status)
+            models.UniqueConstraint(
+                fields=["distributor", "brand", "cylinder_size", "cylinder_status"],
+                condition=Q(distributor__isnull=False),
+                name="unique_inventory_distributor",
+            ),
+            # One row per (vendor, brand, size, status)
+            models.UniqueConstraint(
+                fields=["vendor", "brand", "cylinder_size", "cylinder_status"],
+                condition=Q(vendor__isnull=False),
+                name="unique_inventory_vendor",
+            ),
         ]
         indexes = [
             models.Index(fields=["plant", "brand"]),

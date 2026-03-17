@@ -6,7 +6,9 @@ Multi-sided logistics platform with GraphQL backend architecture.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
+
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -90,9 +92,7 @@ DATABASES = {
         'PASSWORD': config('DB_PASSWORD', default=''),
         'HOST': config('DB_HOST', default=''),
         'PORT': config('DB_PORT', default=''),
-        'OPTIONS': {
-            'charset': 'utf8mb4',
-        } if config('DB_ENGINE', default='').endswith('postgresql') else {},
+        'OPTIONS': {},  # Add 'sslmode': 'require' for production PostgreSQL
     }
 }
 
@@ -158,8 +158,8 @@ GRAPHQL_JWT = {
     'JWT_ALLOW_ARGUMENT': True,
     'JWT_ARGUMENT_NAME': 'token',
     'JWT_VERIFY_EXPIRATION': True,
-    'JWT_EXPIRATION_DELTA': config('JWT_EXPIRATION_DELTA', default=3600, cast=int),  # 1 hour
-    'JWT_REFRESH_EXPIRATION_DELTA': config('JWT_REFRESH_EXPIRATION_DELTA', default=604800, cast=int),  # 7 days
+    'JWT_EXPIRATION_DELTA': timedelta(seconds=config('JWT_EXPIRATION_DELTA', default=3600, cast=int)),
+    'JWT_REFRESH_EXPIRATION_DELTA': timedelta(days=config('JWT_REFRESH_EXPIRATION_DAYS', default=7, cast=int)),
 }
 
 # Celery Configuration (Background Tasks)

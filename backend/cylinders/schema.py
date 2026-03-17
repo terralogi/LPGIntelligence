@@ -1,5 +1,7 @@
 import graphene
 from graphene_django import DjangoObjectType
+from django.db import transaction
+from django.db.models import F
 
 from .models import Cylinder, CylinderMovement, CylinderInventory
 
@@ -51,5 +53,158 @@ class Query(graphene.ObjectType):
         return CylinderMovement.objects.filter(cylinder_id=cylinder_id)
 
 
+# ---------- Mutations ----------
+
+
+def _require_auth(info):
+    user = info.context.user
+    if not user or not user.is_authenticated:
+        raise PermissionError("Authentication required.")
+    return user
+
+
+# Map of movement_type → (from_field, to_field, new_cylinder_status)
+_MOVEMENT_RULES = {
+    "plant_to_distributor": ("from_plant", "to_distributor", "in_transit"),
+    "distributor_to_vendor": ("from_distributor", "to_vendor", "in_transit"),
+    "vendor_to_consumer": ("from_vendor", None, "full"),
+    "consumer_return": (None, "to_vendor", "empty"),
+    "vendor_to_distributor": ("from_vendor", "to_distributor", "in_transit"),
+    "distributor_to_plant": ("from_distributor", "to_plant", "refilling"),
+}
+
+# Map of field name → (holder_field on Cylinder, holder_type for inventory)
+_HOLDER_MAP = {
+    "from_plant": ("current_plant", "plant"),
+    "to_plant": ("current_plant", "plant"),
+    "from_distributor": ("current_distributor", "distributor"),
+    "to_distributor": ("current_distributor", "distributor"),
+    "from_vendor": ("current_vendor", "vendor"),
+    "to_vendor": ("current_vendor", "vendor"),
+}
+
+
+def _adjust_inventory(holder_type, holder_id, brand_id, cylinder_size, status, delta):
+    """Increment or decrement a CylinderInventory row."""
+    if holder_id is None:
+        return
+    filt = {
+        f"{holder_type}_id": holder_id,
+        "brand_id": brand_id,
+        "cylinder_size": cylinder_size,
+        "cylinder_status": status,
+    }
+    inv, created = CylinderInventory.objects.get_or_create(
+        **filt, defaults={"count": max(0, delta)}
+    )
+    if not created:
+        inv.count = max(0, inv.count + delta)
+        inv.save(update_fields=["count", "updated_at"])
+
+
+class RegisterCylinder(graphene.Mutation):
+    """Register a new physical cylinder into the system."""
+
+    class Arguments:
+        serial_number = graphene.String(required=True)
+        brand_id = graphene.ID(required=True)
+        size = graphene.String(required=True)
+        current_plant_id = graphene.ID()
+        manufacture_date = graphene.Date()
+
+    cylinder = graphene.Field(CylinderType)
+    ok = graphene.Boolean()
+
+    def mutate(root, info, serial_number, brand_id, size, **kwargs):
+        _require_auth(info)
+        cyl = Cylinder(
+            serial_number=serial_number,
+            brand_id=brand_id,
+            size=size,
+            status="empty",
+            current_plant_id=kwargs.get("current_plant_id"),
+            manufacture_date=kwargs.get("manufacture_date"),
+        )
+        cyl.full_clean()
+        cyl.save()
+
+        # Seed inventory if placed at a plant
+        if cyl.current_plant_id:
+            _adjust_inventory("plant", cyl.current_plant_id, cyl.brand_id, cyl.size, "empty", 1)
+
+        return RegisterCylinder(cylinder=cyl, ok=True)
+
+
+class RecordCylinderMovement(graphene.Mutation):
+    """
+    Record a cylinder changing hands.
+
+    Atomically creates CylinderMovement audit row, updates the
+    Cylinder's holder FKs + status, and adjusts CylinderInventory
+    counts for both the old and new holders.
+    """
+
+    class Arguments:
+        cylinder_id = graphene.ID(required=True)
+        movement_type = graphene.String(required=True)
+        from_id = graphene.ID()
+        to_id = graphene.ID()
+        notes = graphene.String()
+
+    movement = graphene.Field(CylinderMovementType)
+    cylinder = graphene.Field(CylinderType)
+    ok = graphene.Boolean()
+
+    @transaction.atomic
+    def mutate(root, info, cylinder_id, movement_type, from_id=None, to_id=None, notes=""):
+        user = _require_auth(info)
+
+        rule = _MOVEMENT_RULES.get(movement_type)
+        if not rule:
+            raise ValueError(f"Invalid movement_type: {movement_type}")
+
+        from_field, to_field, new_status = rule
+        cylinder = Cylinder.objects.select_for_update().get(pk=cylinder_id)
+
+        # Build movement kwargs
+        move_kwargs = {
+            "cylinder": cylinder,
+            "movement_type": movement_type,
+            "scanned_by": user,
+            "notes": notes,
+        }
+        if from_field and from_id:
+            move_kwargs[from_field + "_id"] = from_id
+        if to_field and to_id:
+            move_kwargs[to_field + "_id"] = to_id
+
+        movement = CylinderMovement.objects.create(**move_kwargs)
+
+        # -- Inventory adjustments --
+        old_status = "full" if cylinder.status == "full" else "empty"
+
+        # Decrement old holder
+        if from_field and from_id:
+            _, old_holder_type = _HOLDER_MAP[from_field]
+            _adjust_inventory(old_holder_type, int(from_id), cylinder.brand_id, cylinder.size, old_status, -1)
+
+        # Update cylinder holder FKs
+        cylinder.current_plant = None
+        cylinder.current_distributor = None
+        cylinder.current_vendor = None
+
+        if to_field and to_id:
+            cyl_field, new_holder_type = _HOLDER_MAP[to_field]
+            setattr(cylinder, cyl_field + "_id", to_id)
+            new_inv_status = "full" if new_status == "full" else "empty"
+            _adjust_inventory(new_holder_type, int(to_id), cylinder.brand_id, cylinder.size, new_inv_status, 1)
+
+        cylinder.status = new_status
+        cylinder.save()
+
+        return RecordCylinderMovement(movement=movement, cylinder=cylinder, ok=True)
+
+
 class Mutation(graphene.ObjectType):
-    pass
+    register_cylinder = RegisterCylinder.Field()
+    record_cylinder_movement = RecordCylinderMovement.Field()

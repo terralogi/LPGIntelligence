@@ -69,3 +69,24 @@ class Payment(TimestampedModel):
         if not self.transaction_id:
             self.transaction_id = f"PAY-{uuid.uuid4().hex[:10].upper()}"
         super().save(*args, **kwargs)
+        # Keep Order.payment_status in sync
+        self._sync_order_payment_status()
+
+    def _sync_order_payment_status(self):
+        """Derive and persist the parent order's payment status."""
+        order = self.order
+        paid = (
+            order.payments
+            .filter(status="completed")
+            .aggregate(total=models.Sum("amount_kes"))["total"]
+        ) or 0
+        grand = order.grand_total_kes
+        if paid <= 0:
+            new_status = "unpaid"
+        elif paid >= grand:
+            new_status = "paid"
+        else:
+            new_status = "partial"
+        if order.payment_status != new_status:
+            order.payment_status = new_status
+            order.save(update_fields=["payment_status", "updated_at"])
