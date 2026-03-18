@@ -43,17 +43,14 @@ LPGDel is a comprehensive multi-sided logistics and coordination platform design
 
 ## MVP Technical Architecture
 
-### GraphQL Federation Backend
-- **API Gateway**: Apollo Gateway (GraphQL Federation)
-- **Microservices**: Separate Django GraphQL services for different domains
-  - Brands Service (Django + Graphene)
-  - Cylinders Service (Django + Graphene) 
-  - Orders Service (Django + Graphene)
-  - Payments Service (Django + Graphene with M-Pesa integration)
-- **Database**: PostgreSQL (shared across services) + Redis (cache/sessions)
+### Backend (Current Implementation)
+- **API Layer**: Single Django project exposing a unified GraphQL schema (Graphene)
+- **Domain Modules**: Django apps for Brands, Cylinders, Orders, Payments (and others as needed) all contribute types and resolvers to the same schema
+- **Database**: PostgreSQL + Redis (cache/sessions)
 - **Background Tasks**: Celery + Redis (for async operations)
 - **Authentication**: JWT tokens with GraphQL context
 - **File Handling**: Local file storage (upgrade to cloud later)
+- **Note**: Earlier designs considered Apollo Gateway and separate Django GraphQL services per domain, but the current codebase uses a single Django backend and unified schema.
 
 ### Frontend Applications
 - **Vendor Mobile App**: React Native (iOS/Android)
