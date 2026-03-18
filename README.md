@@ -90,6 +90,9 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 - **Digital Payments**: M-Pesa, Airtel Money, and bank payment integration
 - **Credit Management**: Access to formal credit facilities and payment history
 
+### EPRA 
+- **Dashboard**: To view complience and irregularities
+
 ### 💱 MVP Financial Services
 
 #### Simple Digital Payments
@@ -114,22 +117,23 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
        │                         │
        └───────────────────────┘
                     │
-┌────────────────────────────────────────────┼───────────────────────────────────┐
-│                GraphQL Federation Gateway                    │
-├────────────────────────────────────────────┴───────────────────────────────────┤
-│  Brands Service │ Cylinders Service │ Orders Service │ Payments Service │
-│   (GraphQL)     │    (GraphQL)      │   (GraphQL)    │    (GraphQL)     │
-├─────────────────┼───────────────────┼────────────────┼──────────────────┤
-│             Celery Worker + Redis Queue + Event Bus                     │
-├─────────────────────────────────────────┬───────────────────────────────────┤
-│        PostgreSQL Database         │       Redis Cache        │
-└─────────────────────────────────────┴───────────────────────────────────┘
+┌───────────────────▼────────────────────────────────────────────────────┐
+│              Django Backend + Graphene-Django                          │
+│       Unified GraphQL Endpoint: /graphql/                             │
+├───────────────────────────────────────────────────────────────────────┤
+│  brands/ │ cylinders/ │ orders/ │ payments/ │ vendors/ │ distributors/│
+│  (module)│  (module)  │(module) │  (module) │ (module) │   (module)   │
+├───────────────────────────────────────────────────────────────────────┤
+│             Celery Worker + Redis Queue                               │
+├─────────────────────────────────┬─────────────────────────────────────┤
+│        PostgreSQL Database      │         Redis Cache                 │
+└─────────────────────────────────┴─────────────────────────────────────┘
 ```
 
 ### MVP Technology Stack
-- **Backend**: Django + Graphene GraphQL with Apollo Federation
-- **API Gateway**: Apollo Gateway for GraphQL Federation
-- **Microservices**: Separate Django GraphQL services for Brands, Cylinders, Orders, Payments
+- **Backend**: Django + Graphene-Django (Modular Monolith with unified GraphQL schema)
+- **GraphQL**: Single endpoint — all domain schemas composed in `lpgdel/schema.py`
+- **Modules**: brands, cylinders, orders, payments, vendors, distributors, plants
 - **Database**: PostgreSQL (shared) + Redis (cache/sessions)
 - **Frontend**: Next.js (web dashboard), React Native (mobile apps)
 - **Mobile Apps**: React Native for Vendor app & Distributor app
@@ -137,7 +141,7 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 - **Payments**: M-Pesa API integration
 - **Maps**: Google Maps API for route optimization
 - **Notifications**: WhatsApp Business API for messaging
-- **Monitoring**: GraphQL metrics + Django logging
+- **Monitoring**: Django logging + GraphQL error tracking
 
 ## 📊 Expected Business Impact
 

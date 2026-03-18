@@ -15,8 +15,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN python manage.py collectstatic --noinput || true
+# Create required directories
+RUN mkdir -p /app/logs /app/staticfiles
 
 EXPOSE 8000
 
-CMD ["gunicorn", "lpgdel.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+# collectstatic runs at container start (not build time) so required env vars
+# like SECRET_KEY are guaranteed to be present.
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn lpgdel.wsgi:application --bind 0.0.0.0:8000 --workers 3"]

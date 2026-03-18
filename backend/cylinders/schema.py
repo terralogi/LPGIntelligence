@@ -63,14 +63,16 @@ def _require_auth(info):
     return user
 
 
-# Map of movement_type → (from_field, to_field, new_cylinder_status)
+# Map of movement_type → (from_field, to_field, new_cylinder_status, from_inv_status, to_inv_status)
+# from_inv_status: inventory bucket to decrement at source
+# to_inv_status:   inventory bucket to increment at destination
 _MOVEMENT_RULES = {
-    "plant_to_distributor": ("from_plant", "to_distributor", "in_transit"),
-    "distributor_to_vendor": ("from_distributor", "to_vendor", "in_transit"),
-    "vendor_to_consumer": ("from_vendor", None, "full"),
-    "consumer_return": (None, "to_vendor", "empty"),
-    "vendor_to_distributor": ("from_vendor", "to_distributor", "in_transit"),
-    "distributor_to_plant": ("from_distributor", "to_plant", "refilling"),
+    "plant_to_distributor": ("from_plant", "to_distributor", "in_transit", "full", "full"),
+    "distributor_to_vendor": ("from_distributor", "to_vendor", "in_transit", "full", "full"),
+    "vendor_to_consumer": ("from_vendor", None, "full", "full", None),
+    "consumer_return": (None, "to_vendor", "empty", None, "empty"),
+    "vendor_to_distributor": ("from_vendor", "to_distributor", "in_transit", "empty", "empty"),
+    "distributor_to_plant": ("from_distributor", "to_plant", "refilling", "empty", "empty"),
 }
 
 # Map of field name → (holder_field on Cylinder, holder_type for inventory)
@@ -163,7 +165,7 @@ class RecordCylinderMovement(graphene.Mutation):
         if not rule:
             raise ValueError(f"Invalid movement_type: {movement_type}")
 
-        from_field, to_field, new_status = rule
+        from_field, to_field, new_status, from_inv_status, to_inv_status = rule
         cylinder = Cylinder.objects.select_for_update().get(pk=cylinder_id)
 
         # Build movement kwargs
@@ -181,23 +183,23 @@ class RecordCylinderMovement(graphene.Mutation):
         movement = CylinderMovement.objects.create(**move_kwargs)
 
         # -- Inventory adjustments --
-        old_status = "full" if cylinder.status == "full" else "empty"
+        # Use explicit inventory statuses from movement rules rather than
+        # inferring from cylinder lifecycle status (which may be in_transit/refilling).
 
         # Decrement old holder
-        if from_field and from_id:
+        if from_field and from_id and from_inv_status:
             _, old_holder_type = _HOLDER_MAP[from_field]
-            _adjust_inventory(old_holder_type, int(from_id), cylinder.brand_id, cylinder.size, old_status, -1)
+            _adjust_inventory(old_holder_type, int(from_id), cylinder.brand_id, cylinder.size, from_inv_status, -1)
 
         # Update cylinder holder FKs
         cylinder.current_plant = None
         cylinder.current_distributor = None
         cylinder.current_vendor = None
 
-        if to_field and to_id:
+        if to_field and to_id and to_inv_status:
             cyl_field, new_holder_type = _HOLDER_MAP[to_field]
             setattr(cylinder, cyl_field + "_id", to_id)
-            new_inv_status = "full" if new_status == "full" else "empty"
-            _adjust_inventory(new_holder_type, int(to_id), cylinder.brand_id, cylinder.size, new_inv_status, 1)
+            _adjust_inventory(new_holder_type, int(to_id), cylinder.brand_id, cylinder.size, to_inv_status, 1)
 
         cylinder.status = new_status
         cylinder.save()

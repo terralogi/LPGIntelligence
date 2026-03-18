@@ -1,6 +1,7 @@
 import graphene
 from graphene_django import DjangoObjectType
 from django.contrib.auth.models import User
+from django.db import transaction
 
 from .models import Vendor
 from cylinders.schema import CylinderInventoryType
@@ -56,10 +57,13 @@ class RegisterVendor(graphene.Mutation):
     vendor = graphene.Field(VendorType)
     ok = graphene.Boolean()
 
+    @transaction.atomic
     def mutate(root, info, username, password, **kwargs):
         email = kwargs.pop("email", "")
         user = User.objects.create_user(username=username, password=password, email=email)
-        vendor = Vendor.objects.create(user=user, email=email, **kwargs)
+        vendor = Vendor(user=user, email=email, **kwargs)
+        vendor.full_clean()
+        vendor.save()
         return RegisterVendor(vendor=vendor, ok=True)
 
 

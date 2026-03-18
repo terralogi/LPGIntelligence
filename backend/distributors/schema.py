@@ -1,6 +1,7 @@
 import graphene
 from graphene_django import DjangoObjectType
 from django.contrib.auth.models import User
+from django.db import transaction
 
 from .models import Distributor
 from cylinders.schema import CylinderInventoryType
@@ -54,9 +55,12 @@ class RegisterDistributor(graphene.Mutation):
     distributor = graphene.Field(DistributorType)
     ok = graphene.Boolean()
 
+    @transaction.atomic
     def mutate(root, info, username, password, email, **kwargs):
         user = User.objects.create_user(username=username, password=password, email=email)
-        dist = Distributor.objects.create(user=user, email=email, **kwargs)
+        dist = Distributor(user=user, email=email, **kwargs)
+        dist.full_clean()
+        dist.save()
         return RegisterDistributor(distributor=dist, ok=True)
 
 

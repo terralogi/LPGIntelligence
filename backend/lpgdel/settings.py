@@ -159,7 +159,7 @@ GRAPHQL_JWT = {
     'JWT_ARGUMENT_NAME': 'token',
     'JWT_VERIFY_EXPIRATION': True,
     'JWT_EXPIRATION_DELTA': timedelta(seconds=config('JWT_EXPIRATION_DELTA', default=3600, cast=int)),
-    'JWT_REFRESH_EXPIRATION_DELTA': timedelta(days=config('JWT_REFRESH_EXPIRATION_DAYS', default=7, cast=int)),
+    'JWT_REFRESH_EXPIRATION_DELTA': timedelta(seconds=config('JWT_REFRESH_EXPIRATION_DELTA', default=604800, cast=int)),
 }
 
 # Celery Configuration (Background Tasks)
@@ -207,12 +207,6 @@ LOGGING = {
             'class': 'logging.StreamHandler',
             'formatter': 'simple'
         },
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': BASE_DIR / 'logs' / 'lpgdel.log',
-            'formatter': 'verbose',
-        },
     },
     'root': {
         'handlers': ['console'],
@@ -220,12 +214,12 @@ LOGGING = {
     },
     'loggers': {
         'django': {
-            'handlers': ['console', 'file'],
+            'handlers': ['console'],
             'level': 'INFO',
             'propagate': False,
         },
         'graphql': {
-            'handlers': ['console', 'file'],
+            'handlers': ['console'],
             'level': 'INFO',
             'propagate': False,
         },

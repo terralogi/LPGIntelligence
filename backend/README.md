@@ -104,8 +104,7 @@ python manage.py runserver
 
 Access at:
 - **GraphQL API**: http://localhost:8000/graphql/
-- **Admin**: http://localhost:8000/admin/graphql
-- **Admin**: http://localhost:4001/admin
+- **Admin Panel**: http://localhost:8000/admin/
 
 See [QUICKSTART.md](QUICKSTART.md) for detailed setup and development guide.
 
@@ -123,7 +122,7 @@ See [QUICKSTART.md](QUICKSTART.md) for detailed setup and development guide.
 
 - **Cylinders Module**: Models and services pending
 - **Orders Module**: Models and services pending
-- **PaUnified schema: All combined in single endpointing
+- **Unified Schema**: All domain schemas combined in a single GraphQL endpoint
 - **Authentication**: JWT middleware pending
 
 ## 🔌 API Example
@@ -140,17 +139,15 @@ mutation {
     contactPerson: "John Doe"
     email: "info@rubis.co.ke"
     phoneNumber: "+254712345678"
-    address: "Industrial Area"
+    headquartersAddress: "Industrial Area"
     city: "Nairobi"
-    country: "Kenya"
   ) {
     brand {
       id
       name
       code
     }
-    success
-    message
+    ok
   }
 }
 ```
@@ -187,15 +184,15 @@ coverage report
 ## 📖 Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) - Detailed architecture documentation
+  (modular monolith)
 - [QUICKSTART.md](QUICKSTART.md) - Development setup and workflows
-- [API Documentation](http://localhost:4000/graphql) - GraphQL Playground
+- [API Documentation](http://localhost:8000/graphql/) - GraphQL Playground
 
 ## 🔐 Environment Variables
 
 Required environment variables (see `.env.example`):
-(modular monolith)
-- [QUICKSTART.md](QUICKSTART.md) - Development setup and workflows
-- [API Documentation](http://localhost:8000/graphql/
+
+```
 SECRET_KEY=your-secret-key
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1

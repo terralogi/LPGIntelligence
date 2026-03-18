@@ -1,5 +1,7 @@
 import graphene
 import graphql_jwt
+from django.contrib.auth import get_user_model
+from graphene_django import DjangoObjectType
 
 from brands.schema import Query as BrandsQuery, Mutation as BrandsMutation
 from plants.schema import Query as PlantsQuery, Mutation as PlantsMutation
@@ -8,6 +10,14 @@ from vendors.schema import Query as VendorsQuery, Mutation as VendorsMutation
 from cylinders.schema import Query as CylindersQuery, Mutation as CylindersMutation
 from orders.schema import Query as OrdersQuery, Mutation as OrdersMutation
 from payments.schema import Query as PaymentsQuery, Mutation as PaymentsMutation
+
+User = get_user_model()
+
+
+class UserType(DjangoObjectType):
+    class Meta:
+        model = User
+        fields = ("id", "username", "email", "first_name", "last_name", "is_staff", "is_active", "date_joined")
 
 
 class Query(
@@ -20,7 +30,7 @@ class Query(
     PaymentsQuery,
     graphene.ObjectType,
 ):
-    me = graphene.Field("brands.schema.BrandType")
+    me = graphene.Field(UserType)
 
     def resolve_me(root, info):
         user = info.context.user
