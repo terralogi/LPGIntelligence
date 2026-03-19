@@ -1,6 +1,9 @@
 from django.contrib import admin
 
-from .models import Cylinder, CylinderMovement, CylinderInventory
+from .models import (
+    Cylinder, CylinderMovement, CylinderInventory,
+    InventoryTransfer, InventoryTransferItem,
+)
 
 
 @admin.register(Cylinder)
@@ -30,4 +33,34 @@ class CylinderInventoryAdmin(admin.ModelAdmin):
     @admin.display(description="Holder")
     def holder_display(self, obj):
         return obj.plant or obj.distributor or obj.vendor
+
+
+# ── Inventory Transfer admin ──────────────────────────────────────
+
+
+class InventoryTransferItemInline(admin.TabularInline):
+    model = InventoryTransferItem
+    extra = 0
+    readonly_fields = ["created_at"]
+
+
+@admin.register(InventoryTransfer)
+class InventoryTransferAdmin(admin.ModelAdmin):
+    list_display = [
+        "transfer_number", "transfer_type", "status",
+        "confirmed_by", "order", "created_at",
+    ]
+    list_filter = ["transfer_type", "status"]
+    search_fields = ["transfer_number"]
+    readonly_fields = ["transfer_number", "created_at", "updated_at"]
+    inlines = [InventoryTransferItemInline]
+
+
+@admin.register(InventoryTransferItem)
+class InventoryTransferItemAdmin(admin.ModelAdmin):
+    list_display = [
+        "transfer", "brand", "cylinder_size", "cylinder_status", "quantity",
+    ]
+    list_filter = ["cylinder_size", "cylinder_status"]
+    search_fields = ["transfer__transfer_number", "brand__name"]
 

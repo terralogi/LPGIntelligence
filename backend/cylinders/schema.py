@@ -3,7 +3,10 @@ from graphene_django import DjangoObjectType
 from django.db import transaction
 from django.db.models import F
 
-from .models import Cylinder, CylinderMovement, CylinderInventory
+from .models import (
+    Cylinder, CylinderMovement, CylinderInventory,
+    InventoryTransfer, InventoryTransferItem,
+)
 
 
 class CylinderType(DjangoObjectType):
@@ -27,7 +30,30 @@ class CylinderInventoryType(DjangoObjectType):
         fields = "__all__"
 
 
+# ── Inventory Transfer types (MVP primary flow) ──────────────────
+
+
+class InventoryTransferItemType(DjangoObjectType):
+    class Meta:
+        model = InventoryTransferItem
+        fields = "__all__"
+
+
+class InventoryTransferType(DjangoObjectType):
+    items = graphene.List(InventoryTransferItemType)
+
+    class Meta:
+        model = InventoryTransfer
+        fields = "__all__"
+
+    def resolve_items(self, info):
+        # Direct query; DataLoader batching is available via
+        # info.context.loaders.transfer_items for list views if needed.
+        return self.items.all()
+
+
 class Query(graphene.ObjectType):
+    # -- Per-cylinder queries (kept for backward compatibility / Phase 2 QR) --
     cylinder = graphene.Field(CylinderType, id=graphene.ID())
     cylinder_by_serial = graphene.Field(
         CylinderType, serial_number=graphene.String(required=True)
@@ -35,6 +61,21 @@ class Query(graphene.ObjectType):
     all_cylinders = graphene.List(CylinderType, status=graphene.String())
     cylinder_movements = graphene.List(
         CylinderMovementType, cylinder_id=graphene.ID(required=True)
+    )
+
+    # -- Inventory transfer queries (MVP primary flow) --
+    inventory_transfer = graphene.Field(
+        InventoryTransferType, id=graphene.ID(), transfer_number=graphene.String(),
+    )
+    inventory_transfers = graphene.List(
+        InventoryTransferType,
+        holder_type=graphene.String(),
+        holder_id=graphene.ID(),
+        transfer_type=graphene.String(),
+        order_id=graphene.ID(),
+        date_from=graphene.Date(),
+        date_to=graphene.Date(),
+        limit=graphene.Int(default_value=50),
     )
 
     def resolve_cylinder(root, info, id=None):
@@ -51,6 +92,34 @@ class Query(graphene.ObjectType):
 
     def resolve_cylinder_movements(root, info, cylinder_id):
         return CylinderMovement.objects.filter(cylinder_id=cylinder_id)
+
+    def resolve_inventory_transfer(root, info, id=None, transfer_number=None):
+        if id:
+            return InventoryTransfer.objects.filter(pk=id).first()
+        if transfer_number:
+            return InventoryTransfer.objects.filter(transfer_number=transfer_number).first()
+        return None
+
+    def resolve_inventory_transfers(
+        root, info, holder_type=None, holder_id=None,
+        transfer_type=None, order_id=None,
+        date_from=None, date_to=None, limit=50,
+    ):
+        qs = InventoryTransfer.objects.all()
+        if transfer_type:
+            qs = qs.filter(transfer_type=transfer_type)
+        if order_id:
+            qs = qs.filter(order_id=order_id)
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date_from)
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date_to)
+        if holder_type and holder_id:
+            from_filt = {f"from_{holder_type}_id": holder_id}
+            to_filt = {f"to_{holder_type}_id": holder_id}
+            from django.db.models import Q
+            qs = qs.filter(Q(**from_filt) | Q(**to_filt))
+        return qs[:limit]
 
 
 # ---------- Mutations ----------
@@ -86,8 +155,21 @@ _HOLDER_MAP = {
 }
 
 
-def _adjust_inventory(holder_type, holder_id, brand_id, cylinder_size, status, delta):
-    """Increment or decrement a CylinderInventory row."""
+class InsufficientStockError(Exception):
+    """Raised when a transfer would reduce inventory below zero."""
+    pass
+
+
+def _adjust_inventory(holder_type, holder_id, brand_id, cylinder_size, status, delta,
+                      strict=False):
+    """
+    Increment or decrement a CylinderInventory row.
+
+    Args:
+        strict: If True, raise InsufficientStockError when a decrement would
+                result in a negative count. Used by inventory transfers.
+                If False (legacy), silently clamp to 0.
+    """
     if holder_id is None:
         return
     filt = {
@@ -99,8 +181,26 @@ def _adjust_inventory(holder_type, holder_id, brand_id, cylinder_size, status, d
     inv, created = CylinderInventory.objects.get_or_create(
         **filt, defaults={"count": max(0, delta)}
     )
-    if not created:
-        inv.count = max(0, inv.count + delta)
+    if created:
+        if strict and delta < 0:
+            inv.delete()
+            holder_label = f"{holder_type}#{holder_id}"
+            raise InsufficientStockError(
+                f"Insufficient stock at {holder_label}: "
+                f"{cylinder_size} {status} has 0, "
+                f"but {abs(delta)} requested."
+            )
+        return
+    else:
+        new_count = inv.count + delta
+        if strict and new_count < 0:
+            holder_label = f"{holder_type}#{holder_id}"
+            raise InsufficientStockError(
+                f"Insufficient stock at {holder_label}: "
+                f"{cylinder_size} {status} has {inv.count}, "
+                f"but {abs(delta)} requested."
+            )
+        inv.count = max(0, new_count)
         inv.save(update_fields=["count", "updated_at"])
 
 
@@ -207,6 +307,133 @@ class RecordCylinderMovement(graphene.Mutation):
         return RecordCylinderMovement(movement=movement, cylinder=cylinder, ok=True)
 
 
+# ── Inventory Transfer mutations (MVP primary flow) ──────────────
+
+# Map of transfer_type → (from_field, to_field)
+_TRANSFER_RULES = {
+    "plant_to_distributor": ("from_plant", "to_distributor"),
+    "distributor_to_vendor": ("from_distributor", "to_vendor"),
+    "vendor_sale": ("from_vendor", None),
+    "consumer_return": (None, "to_vendor"),
+    "vendor_to_distributor": ("from_vendor", "to_distributor"),
+    "distributor_to_plant": ("from_distributor", "to_plant"),
+}
+
+# Map of field name → holder_type for CylinderInventory
+_TRANSFER_HOLDER_MAP = {
+    "from_plant": "plant",
+    "to_plant": "plant",
+    "from_distributor": "distributor",
+    "to_distributor": "distributor",
+    "from_vendor": "vendor",
+    "to_vendor": "vendor",
+}
+
+
+class TransferItemInput(graphene.InputObjectType):
+    brand_id = graphene.ID(required=True)
+    cylinder_size = graphene.String(required=True)
+    cylinder_status = graphene.String(required=True)
+    quantity = graphene.Int(required=True)
+
+
+class RecordInventoryTransfer(graphene.Mutation):
+    """
+    Record a batch inventory transfer between holders.
+
+    Atomically creates an InventoryTransfer with its line items and
+    adjusts CylinderInventory counts for source and destination.
+    """
+
+    class Arguments:
+        transfer_type = graphene.String(required=True)
+        from_id = graphene.ID()
+        to_id = graphene.ID()
+        order_id = graphene.ID()
+        items = graphene.List(TransferItemInput, required=True)
+        notes = graphene.String()
+
+    transfer = graphene.Field(InventoryTransferType)
+    ok = graphene.Boolean()
+
+    @transaction.atomic
+    def mutate(root, info, transfer_type, items, from_id=None, to_id=None,
+               order_id=None, notes=""):
+        user = _require_auth(info)
+
+        rule = _TRANSFER_RULES.get(transfer_type)
+        if not rule:
+            raise ValueError(f"Invalid transfer_type: {transfer_type}")
+
+        if not items:
+            raise ValueError("At least one item is required.")
+
+        from_field, to_field = rule
+
+        # Build transfer header
+        transfer_kwargs = {
+            "transfer_type": transfer_type,
+            "confirmed_by": user,
+            "notes": notes,
+        }
+        if from_field and from_id:
+            transfer_kwargs[from_field + "_id"] = from_id
+        if to_field and to_id:
+            transfer_kwargs[to_field + "_id"] = to_id
+        if order_id:
+            transfer_kwargs["order_id"] = order_id
+
+        transfer = InventoryTransfer(**transfer_kwargs)
+        transfer.full_clean()
+        transfer.save()
+
+        # Create line items and adjust inventory
+        for item_input in items:
+            if item_input.quantity < 1:
+                raise ValueError("Quantity must be at least 1.")
+
+            transfer_item = InventoryTransferItem(
+                transfer=transfer,
+                brand_id=item_input.brand_id,
+                cylinder_size=item_input.cylinder_size,
+                cylinder_status=item_input.cylinder_status,
+                quantity=item_input.quantity,
+            )
+            transfer_item.full_clean()
+            transfer_item.save()
+
+            # Decrement source inventory (strict mode: reject if insufficient)
+            if from_field and from_id:
+                src_holder_type = _TRANSFER_HOLDER_MAP[from_field]
+                _adjust_inventory(
+                    src_holder_type, int(from_id),
+                    int(item_input.brand_id), item_input.cylinder_size,
+                    item_input.cylinder_status, -item_input.quantity,
+                    strict=True,
+                )
+
+            # Increment destination inventory
+            if to_field and to_id:
+                dst_holder_type = _TRANSFER_HOLDER_MAP[to_field]
+                _adjust_inventory(
+                    dst_holder_type, int(to_id),
+                    int(item_input.brand_id), item_input.cylinder_size,
+                    item_input.cylinder_status, +item_input.quantity,
+                )
+
+        return RecordInventoryTransfer(transfer=transfer, ok=True)
+
+
 class Mutation(graphene.ObjectType):
-    register_cylinder = RegisterCylinder.Field()
-    record_cylinder_movement = RecordCylinderMovement.Field()
+    # MVP primary mutations
+    record_inventory_transfer = RecordInventoryTransfer.Field()
+
+    # Per-cylinder mutations (kept for backward compatibility / Phase 2 QR)
+    register_cylinder = RegisterCylinder.Field(
+        deprecation_reason="Use recordInventoryTransfer instead. "
+        "Per-cylinder registration will move to an opt-in QR-tracking module in Phase 2.",
+    )
+    record_cylinder_movement = RecordCylinderMovement.Field(
+        deprecation_reason="Use recordInventoryTransfer for batch inventory movements. "
+        "Per-cylinder movement tracking will move to an opt-in QR-tracking module in Phase 2.",
+    )

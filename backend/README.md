@@ -166,6 +166,60 @@ query {
 }
 ```
 
+### Recording an Inventory Transfer
+
+```graphql
+mutation {
+  recordInventoryTransfer(
+    transferType: "distributor_to_vendor"
+    fromId: "5"
+    toId: "12"
+    orderId: "42"
+    items: [
+      { brandId: "1", cylinderSize: "13kg", cylinderStatus: "full", quantity: 10 }
+      { brandId: "2", cylinderSize: "6kg", cylinderStatus: "full", quantity: 5 }
+    ]
+    notes: "Morning delivery"
+  ) {
+    ok
+    transfer {
+      transferNumber
+      transferType
+      items {
+        quantity
+        cylinderSize
+        cylinderStatus
+      }
+    }
+  }
+}
+```
+
+### Querying Transfer History
+
+```graphql
+query {
+  inventoryTransfers(
+    holderType: "vendor"
+    holderId: "12"
+    dateFrom: "2026-03-01"
+    dateTo: "2026-03-19"
+  ) {
+    transferNumber
+    transferType
+    createdAt
+    items {
+      quantity
+      cylinderSize
+      cylinderStatus
+    }
+    order {
+      orderNumber
+    }
+  }
+}
+```
+
 ## 🧪 Testing
 
 ```bash

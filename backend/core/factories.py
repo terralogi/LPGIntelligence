@@ -167,3 +167,25 @@ class PaymentFactory(DjangoModelFactory):
     method = "mpesa"
     status = "completed"
     amount_kes = 18000
+
+
+# ── Inventory Transfers ───────────────────────────────────────────
+
+
+class InventoryTransferFactory(DjangoModelFactory):
+    class Meta:
+        model = "cylinders.InventoryTransfer"
+
+    transfer_type = "distributor_to_vendor"
+    confirmed_by = factory.SubFactory(UserFactory)
+
+
+class InventoryTransferItemFactory(DjangoModelFactory):
+    class Meta:
+        model = "cylinders.InventoryTransferItem"
+
+    transfer = factory.SubFactory(InventoryTransferFactory)
+    brand = factory.SubFactory(BrandFactory)
+    cylinder_size = "13kg"
+    cylinder_status = "full"
+    quantity = 10
