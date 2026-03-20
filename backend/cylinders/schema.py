@@ -1,7 +1,10 @@
+import datetime
+
 import graphene
 from graphene_django import DjangoObjectType
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
+from django.utils import timezone
 
 from .models import (
     Cylinder, CylinderMovement, CylinderInventory,
@@ -47,8 +50,11 @@ class InventoryTransferType(DjangoObjectType):
         fields = "__all__"
 
     def resolve_items(self, info):
-        # Direct query; DataLoader batching is available via
-        # info.context.loaders.transfer_items for list views if needed.
+        # Use prefetch_related on the queryset (see resolve_inventory_transfers)
+        # rather than DataLoader, because Graphene executes resolvers
+        # synchronously and Promise-based DataLoaders do not dispatch
+        # in that context.  Prefetching achieves the same single-query
+        # batching without the Promise issue.
         return self.items.all()
 
 
@@ -94,10 +100,11 @@ class Query(graphene.ObjectType):
         return CylinderMovement.objects.filter(cylinder_id=cylinder_id)
 
     def resolve_inventory_transfer(root, info, id=None, transfer_number=None):
+        qs = InventoryTransfer.objects.prefetch_related("items")
         if id:
-            return InventoryTransfer.objects.filter(pk=id).first()
+            return qs.filter(pk=id).first()
         if transfer_number:
-            return InventoryTransfer.objects.filter(transfer_number=transfer_number).first()
+            return qs.filter(transfer_number=transfer_number).first()
         return None
 
     def resolve_inventory_transfers(
@@ -105,19 +112,28 @@ class Query(graphene.ObjectType):
         transfer_type=None, order_id=None,
         date_from=None, date_to=None, limit=50,
     ):
-        qs = InventoryTransfer.objects.all()
+        qs = InventoryTransfer.objects.prefetch_related("items")
         if transfer_type:
             qs = qs.filter(transfer_type=transfer_type)
         if order_id:
             qs = qs.filter(order_id=order_id)
         if date_from:
-            qs = qs.filter(created_at__date__gte=date_from)
+            qs = qs.filter(created_at__gte=timezone.make_aware(
+                datetime.datetime.combine(date_from, datetime.time.min)
+            ))
         if date_to:
-            qs = qs.filter(created_at__date__lte=date_to)
+            qs = qs.filter(created_at__lte=timezone.make_aware(
+                datetime.datetime.combine(date_to, datetime.time.max)
+            ))
         if holder_type and holder_id:
+            _VALID_HOLDER_TYPES = {"plant", "distributor", "vendor"}
+            if holder_type not in _VALID_HOLDER_TYPES:
+                raise ValueError(
+                    f"Invalid holder_type: {holder_type}. "
+                    f"Must be one of {sorted(_VALID_HOLDER_TYPES)}."
+                )
             from_filt = {f"from_{holder_type}_id": holder_id}
             to_filt = {f"to_{holder_type}_id": holder_id}
-            from django.db.models import Q
             qs = qs.filter(Q(**from_filt) | Q(**to_filt))
         return qs[:limit]
 
@@ -191,17 +207,19 @@ def _adjust_inventory(holder_type, holder_id, brand_id, cylinder_size, status, d
                 f"but {abs(delta)} requested."
             )
         return
-    else:
-        new_count = inv.count + delta
-        if strict and new_count < 0:
-            holder_label = f"{holder_type}#{holder_id}"
-            raise InsufficientStockError(
-                f"Insufficient stock at {holder_label}: "
-                f"{cylinder_size} {status} has {inv.count}, "
-                f"but {abs(delta)} requested."
-            )
-        inv.count = max(0, new_count)
-        inv.save(update_fields=["count", "updated_at"])
+
+    # Lock the row to prevent concurrent read-modify-write races.
+    inv = CylinderInventory.objects.select_for_update().get(pk=inv.pk)
+    new_count = inv.count + delta
+    if strict and new_count < 0:
+        holder_label = f"{holder_type}#{holder_id}"
+        raise InsufficientStockError(
+            f"Insufficient stock at {holder_label}: "
+            f"{cylinder_size} {status} has {inv.count}, "
+            f"but {abs(delta)} requested."
+        )
+    inv.count = max(0, new_count)
+    inv.save(update_fields=["count", "updated_at"])
 
 
 class RegisterCylinder(graphene.Mutation):
@@ -370,6 +388,26 @@ class RecordInventoryTransfer(graphene.Mutation):
 
         from_field, to_field = rule
 
+        # Validate that required endpoints are provided
+        if from_field and not from_id:
+            raise ValueError(
+                f"Transfer type '{transfer_type}' requires from_id "
+                f"(source {from_field.replace('from_', '')})."
+            )
+        if to_field and not to_id:
+            raise ValueError(
+                f"Transfer type '{transfer_type}' requires to_id "
+                f"(destination {to_field.replace('to_', '')})."
+            )
+        if not from_field and from_id:
+            raise ValueError(
+                f"Transfer type '{transfer_type}' does not accept from_id."
+            )
+        if not to_field and to_id:
+            raise ValueError(
+                f"Transfer type '{transfer_type}' does not accept to_id."
+            )
+
         # Build transfer header
         transfer_kwargs = {
             "transfer_type": transfer_type,
@@ -384,7 +422,6 @@ class RecordInventoryTransfer(graphene.Mutation):
             transfer_kwargs["order_id"] = order_id
 
         transfer = InventoryTransfer(**transfer_kwargs)
-        transfer.full_clean()
         transfer.save()
 
         # Create line items and adjust inventory

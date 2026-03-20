@@ -179,6 +179,30 @@ class TestInventoryTransferModel:
         InventoryTransferItemFactory(transfer=transfer, brand=brand_b, quantity=5)
         assert transfer.items.count() == 2
 
+    def test_at_most_one_source_constraint(self):
+        """Cannot set two source holders simultaneously."""
+        plant = FillingPlantFactory()
+        dist = DistributorFactory()
+        from django.db import IntegrityError
+        with pytest.raises(IntegrityError):
+            InventoryTransfer.objects.create(
+                transfer_type="plant_to_distributor",
+                from_plant=plant,
+                from_distributor=dist,
+            )
+
+    def test_at_most_one_destination_constraint(self):
+        """Cannot set two destination holders simultaneously."""
+        dist = DistributorFactory()
+        vendor = VendorFactory()
+        from django.db import IntegrityError
+        with pytest.raises(IntegrityError):
+            InventoryTransfer.objects.create(
+                transfer_type="distributor_to_vendor",
+                to_distributor=dist,
+                to_vendor=vendor,
+            )
+
 
 @pytest.mark.django_db
 class TestRecordInventoryTransferMutation:
@@ -481,6 +505,78 @@ class TestRecordInventoryTransferMutation:
         )
         assert result.errors is not None
 
+    def test_missing_from_id_rejected(self, execute_query):
+        """plant_to_distributor requires from_id — omitting it should error."""
+        dist = DistributorFactory()
+        brand = BrandFactory()
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "transferType": "plant_to_distributor",
+                "toId": str(dist.pk),
+                "items": [
+                    {
+                        "brandId": str(brand.pk),
+                        "cylinderSize": "13kg",
+                        "cylinderStatus": "full",
+                        "quantity": 1,
+                    }
+                ],
+            },
+        )
+        assert result.errors is not None
+        assert "requires from_id" in str(result.errors[0])
+
+    def test_missing_to_id_rejected(self, execute_query):
+        """plant_to_distributor requires to_id — omitting it should error."""
+        plant = FillingPlantFactory()
+        brand = BrandFactory()
+        CylinderInventory.objects.create(
+            plant=plant, brand=brand,
+            cylinder_size="13kg", cylinder_status="full", count=10,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "transferType": "plant_to_distributor",
+                "fromId": str(plant.pk),
+                "items": [
+                    {
+                        "brandId": str(brand.pk),
+                        "cylinderSize": "13kg",
+                        "cylinderStatus": "full",
+                        "quantity": 1,
+                    }
+                ],
+            },
+        )
+        assert result.errors is not None
+        assert "requires to_id" in str(result.errors[0])
+
+    def test_extra_from_id_on_consumer_return_rejected(self, execute_query):
+        """consumer_return has no source holder — providing from_id is an error."""
+        vendor = VendorFactory()
+        plant = FillingPlantFactory()
+        brand = BrandFactory()
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "transferType": "consumer_return",
+                "fromId": str(plant.pk),
+                "toId": str(vendor.pk),
+                "items": [
+                    {
+                        "brandId": str(brand.pk),
+                        "cylinderSize": "6kg",
+                        "cylinderStatus": "empty",
+                        "quantity": 1,
+                    }
+                ],
+            },
+        )
+        assert result.errors is not None
+        assert "does not accept from_id" in str(result.errors[0])
+
     def test_insufficient_stock_rejected(self, execute_query):
         """Transfer more than available stock should fail and roll back."""
         brand = BrandFactory()
@@ -646,6 +742,20 @@ class TestInventoryTransferQueries:
         )
         assert result.errors is None
         assert len(result.data["inventoryTransfers"]) == 0
+
+    def test_invalid_holder_type_rejected(self, execute_query):
+        """Invalid holder_type should raise a user-facing error."""
+        result = execute_query(
+            """
+            query {
+                inventoryTransfers(holderType: "admin__user", holderId: "1") {
+                    transferNumber
+                }
+            }
+            """,
+        )
+        assert result.errors is not None
+        assert "Invalid holder_type" in str(result.errors[0])
 
 
 @pytest.mark.django_db

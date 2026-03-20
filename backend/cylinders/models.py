@@ -333,6 +333,28 @@ class InventoryTransfer(TimestampedModel):
             models.Index(fields=["order"]),
             models.Index(fields=["-created_at"]),
         ]
+        constraints = [
+            # At most one source holder
+            CheckConstraint(
+                condition=(
+                    Q(from_plant__isnull=True, from_distributor__isnull=True)
+                    | Q(from_plant__isnull=False, from_distributor__isnull=True, from_vendor__isnull=True)
+                    | Q(from_plant__isnull=True, from_distributor__isnull=False, from_vendor__isnull=True)
+                    | Q(from_plant__isnull=True, from_distributor__isnull=True, from_vendor__isnull=False)
+                ),
+                name="transfer_at_most_one_source",
+            ),
+            # At most one destination holder
+            CheckConstraint(
+                condition=(
+                    Q(to_plant__isnull=True, to_distributor__isnull=True)
+                    | Q(to_plant__isnull=False, to_distributor__isnull=True, to_vendor__isnull=True)
+                    | Q(to_plant__isnull=True, to_distributor__isnull=False, to_vendor__isnull=True)
+                    | Q(to_plant__isnull=True, to_distributor__isnull=True, to_vendor__isnull=False)
+                ),
+                name="transfer_at_most_one_destination",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.transfer_number} ({self.get_transfer_type_display()})"
