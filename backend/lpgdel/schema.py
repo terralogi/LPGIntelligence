@@ -10,6 +10,7 @@ from vendors.schema import Query as VendorsQuery, Mutation as VendorsMutation
 from cylinders.schema import Query as CylindersQuery, Mutation as CylindersMutation
 from orders.schema import Query as OrdersQuery, Mutation as OrdersMutation
 from payments.schema import Query as PaymentsQuery, Mutation as PaymentsMutation
+from routing.schema import Query as RoutingQuery, Mutation as RoutingMutation
 
 User = get_user_model()
 
@@ -28,6 +29,7 @@ class Query(
     CylindersQuery,
     OrdersQuery,
     PaymentsQuery,
+    RoutingQuery,
     graphene.ObjectType,
 ):
     me = graphene.Field(UserType)
@@ -47,6 +49,7 @@ class Mutation(
     CylindersMutation,
     OrdersMutation,
     PaymentsMutation,
+    RoutingMutation,
     graphene.ObjectType,
 ):
     # JWT auth mutations

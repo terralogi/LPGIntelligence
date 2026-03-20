@@ -47,6 +47,7 @@ PROJECT_APPS = [
     'cylinders.apps.CylindersConfig',
     'orders.apps.OrdersConfig',
     'payments.apps.PaymentsConfig',
+    'routing.apps.RoutingConfig',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + PROJECT_APPS
