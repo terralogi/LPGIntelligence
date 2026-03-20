@@ -1,4 +1,5 @@
 import datetime
+import logging
 
 import graphene
 from graphene_django import DjangoObjectType
@@ -11,6 +12,8 @@ from .models import (
     InventoryTransfer, InventoryTransferItem,
     CylinderSafetyInspection,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class CylinderType(DjangoObjectType):
@@ -26,17 +29,25 @@ class CylinderType(DjangoObjectType):
         return info.context.loaders.brand.load(self.brand_id)
 
     def resolve_days_since_last_movement(self, info):
-        last = self.movements.order_by("-scanned_at").values_list(
-            "scanned_at", flat=True
-        ).first()
+        # Prefer an annotated value to avoid N+1 queries on list resolvers
+        if hasattr(self, "last_movement"):
+            last = self.last_movement
+        else:
+            last = self.movements.order_by("-scanned_at").values_list(
+                "scanned_at", flat=True
+            ).first()
         if last is None:
             return (timezone.now() - self.created_at).days
         return (timezone.now() - last).days
 
     def resolve_is_inspection_overdue(self, info):
-        last_pass = self.inspections.filter(result="pass").order_by(
-            "-inspected_at"
-        ).values_list("inspected_at", flat=True).first()
+        # Prefer an annotated value to avoid N+1 queries on list resolvers
+        if hasattr(self, "last_pass"):
+            last_pass = self.last_pass
+        else:
+            last_pass = self.inspections.filter(result="pass").order_by(
+                "-inspected_at"
+            ).values_list("inspected_at", flat=True).first()
         if last_pass is None:
             return True
         delta = (timezone.now() - last_pass).days
@@ -190,7 +201,13 @@ class Query(graphene.ObjectType):
         return Cylinder.objects.filter(qr_code=qr_code).first()
 
     def resolve_all_cylinders(root, info, status=None, brand_id=None):
-        qs = Cylinder.objects.filter(is_active=True)
+        qs = Cylinder.objects.filter(is_active=True).annotate(
+            last_movement=Max("movements__scanned_at"),
+            last_pass=Max(
+                "inspections__inspected_at",
+                filter=Q(inspections__result="pass"),
+            ),
+        )
         if status:
             qs = qs.filter(status=status)
         if brand_id:
@@ -314,16 +331,16 @@ class Query(graphene.ObjectType):
     def resolve_missing_cylinders(root, info, brand_id=None, days_missing=30, limit=100):
         """Cylinders with status='lost' or no movement for > days_missing days."""
         cutoff = timezone.now() - datetime.timedelta(days=days_missing)
-        qs = Cylinder.objects.filter(is_active=True)
+        qs = Cylinder.objects.all()
         if brand_id:
             qs = qs.filter(brand_id=brand_id)
-        # Explicitly lost OR no movement within the window
+        # Explicitly lost (even if is_active=False) OR active with stale movement
         qs = qs.annotate(
             last_movement=Max("movements__scanned_at")
         ).filter(
             Q(status="lost")
-            | Q(last_movement__isnull=True, created_at__lt=cutoff)
-            | Q(last_movement__lt=cutoff)
+            | Q(is_active=True, last_movement__isnull=True, created_at__lt=cutoff)
+            | Q(is_active=True, last_movement__lt=cutoff)
         )
         return qs[:limit]
 
@@ -691,17 +708,54 @@ class RecordInventoryTransfer(graphene.Mutation):
 
 # ── BCRM Cylinder Scanning & Safety Inspection mutations ─────────
 
-# Allowed scan actions and the movement type they map to
+
+# Map holder_type → cylinder FK field name
+_HOLDER_TYPE_FIELD = {
+    "plant": "current_plant",
+    "distributor": "current_distributor",
+    "vendor": "current_vendor",
+}
+
+
+def _decrement_current_holder_inventory(cylinder):
+    """
+    Decrement CylinderInventory for the cylinder's current holder.
+
+    Called before clearing holder FKs on condemn / mark_lost / failed
+    inspection so that denormalized counts stay accurate.  Determines
+    the appropriate inventory bucket from the cylinder's status
+    (full → 'full', everything else → 'empty').
+    """
+    for holder_type, cyl_field in _HOLDER_TYPE_FIELD.items():
+        holder_id = getattr(cylinder, f"{cyl_field}_id")
+        if holder_id:
+            inv_status = "full" if cylinder.status == "full" else "empty"
+            _adjust_inventory(
+                holder_type, int(holder_id),
+                cylinder.brand_id, cylinder.size, inv_status, -1,
+            )
+            break
+
+
+# Allowed scan actions → movement_type they delegate to.
+# For movement-backed actions the cylinder status is determined by
+# _MOVEMENT_RULES (the canonical source of truth for lifecycle status).
+# Status-only actions (condemn, mark_lost) carry their target status
+# directly since they have no corresponding movement rule.
 _SCAN_ACTIONS = {
-    "receive_at_plant": ("distributor_to_plant", "refilling"),
-    "dispatch_from_plant": ("plant_to_distributor", "full"),
-    "receive_at_distributor": ("plant_to_distributor", "in_transit"),
-    "deliver_to_vendor": ("distributor_to_vendor", "full"),
-    "sell_to_consumer": ("vendor_to_consumer", "full"),
-    "consumer_return": ("consumer_return", "empty"),
-    "return_empties_to_distributor": ("vendor_to_distributor", "empty"),
-    "condemn": (None, "condemned"),
-    "mark_lost": (None, "lost"),
+    "receive_at_plant": "distributor_to_plant",
+    "dispatch_from_plant": "plant_to_distributor",
+    "receive_at_distributor": "plant_to_distributor",
+    "deliver_to_vendor": "distributor_to_vendor",
+    "sell_to_consumer": "vendor_to_consumer",
+    "consumer_return": "consumer_return",
+    "return_empties_to_distributor": "vendor_to_distributor",
+}
+
+# Actions that only change status (no movement record)
+_STATUS_ONLY_ACTIONS = {
+    "condemn": "condemned",
+    "mark_lost": "lost",
 }
 
 
@@ -731,14 +785,12 @@ class ScanCylinder(graphene.Mutation):
     def mutate(root, info, serial_number, action, location_id=None, notes=""):
         user = _require_auth(info)
 
-        scan_rule = _SCAN_ACTIONS.get(action)
-        if not scan_rule:
+        all_actions = set(_SCAN_ACTIONS) | set(_STATUS_ONLY_ACTIONS)
+        if action not in all_actions:
             raise ValueError(
                 f"Invalid scan action: {action}. "
-                f"Must be one of {sorted(_SCAN_ACTIONS.keys())}."
+                f"Must be one of {sorted(all_actions)}."
             )
-
-        movement_type, new_status = scan_rule
 
         try:
             cylinder = Cylinder.objects.select_for_update().get(
@@ -749,9 +801,14 @@ class ScanCylinder(graphene.Mutation):
 
         movement = None
 
-        if action in ("condemn", "mark_lost"):
-            # Status-only change — no movement record
+        if action in _STATUS_ONLY_ACTIONS:
+            new_status = _STATUS_ONLY_ACTIONS[action]
+
+            # Decrement inventory at the current holder before clearing
+            _decrement_current_holder_inventory(cylinder)
+
             cylinder.status = new_status
+            cylinder.is_active = False
             cylinder.current_plant = None
             cylinder.current_distributor = None
             cylinder.current_vendor = None
@@ -760,6 +817,7 @@ class ScanCylinder(graphene.Mutation):
         else:
             # Determine from_id / to_id from the cylinder's current holder
             # and the action's semantics
+            movement_type = _SCAN_ACTIONS[action]
             rule = _MOVEMENT_RULES.get(movement_type)
             if not rule:
                 raise ValueError(f"Cannot map action '{action}' to a movement.")
@@ -885,8 +943,13 @@ class RecordSafetyInspection(graphene.Mutation):
         # Update cylinder inspection date
         cylinder.last_inspection_date = now.date()
         if result == "fail":
+            # Condemned: decrement current holder inventory and clear holder FKs
+            _decrement_current_holder_inventory(cylinder)
             cylinder.status = "condemned"
             cylinder.is_active = False
+            cylinder.current_plant = None
+            cylinder.current_distributor = None
+            cylinder.current_vendor = None
         cylinder.save()
 
         return RecordSafetyInspection(
@@ -944,11 +1007,24 @@ class ProcessBatch(graphene.Mutation):
                     movement=result.movement,
                 ))
                 ok_count += 1
-            except Exception as exc:
+            except (ValueError, PermissionError, InsufficientStockError) as exc:
                 results.append(BatchResultItem(
                     serial_number=scan_input.serial_number,
                     ok=False,
                     error=str(exc),
+                    cylinder=None,
+                    movement=None,
+                ))
+                fail_count += 1
+            except Exception:
+                logger.exception(
+                    "Unexpected error processing scan for %s",
+                    scan_input.serial_number,
+                )
+                results.append(BatchResultItem(
+                    serial_number=scan_input.serial_number,
+                    ok=False,
+                    error="Internal error processing this cylinder.",
                     cylinder=None,
                     movement=None,
                 ))

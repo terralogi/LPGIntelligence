@@ -946,8 +946,16 @@ class TestRecordSafetyInspectionMutation:
         assert data["cylinder"]["lastInspectionDate"] is not None
 
     def test_fail_inspection_condemns_cylinder(self, execute_query):
+        plant = FillingPlantFactory()
+        brand = BrandFactory()
         cyl = CylinderFactory(
-            status="empty", current_distributor=None, current_vendor=None,
+            brand=brand, status="empty", current_plant=plant,
+            current_distributor=None, current_vendor=None,
+        )
+        # Seed inventory so we can verify decrement
+        CylinderInventory.objects.create(
+            plant=plant, brand=brand,
+            cylinder_size="13kg", cylinder_status="empty", count=5,
         )
         result = execute_query(
             self.MUTATION,
@@ -955,6 +963,7 @@ class TestRecordSafetyInspectionMutation:
                 "cylinderId": str(cyl.pk),
                 "result": "fail",
                 "inspectorName": "Jane Inspector",
+                "plantId": str(plant.pk),
                 "valveOk": False,
                 "bodyOk": False,
             },
@@ -968,10 +977,20 @@ class TestRecordSafetyInspectionMutation:
         assert data["cylinder"]["status"] == "CONDEMNED"
         assert data["cylinder"]["isActive"] is False
 
-        # Verify in DB
+        # Verify in DB: condemned, deactivated, holder cleared
         cyl.refresh_from_db()
         assert cyl.status == "condemned"
         assert cyl.is_active is False
+        assert cyl.current_plant is None
+        assert cyl.current_distributor is None
+        assert cyl.current_vendor is None
+
+        # Verify inventory decremented
+        inv = CylinderInventory.objects.get(
+            plant=plant, brand=brand,
+            cylinder_size="13kg", cylinder_status="empty",
+        )
+        assert inv.count == 4
 
     def test_conditional_inspection_does_not_condemn(self, execute_query):
         cyl = CylinderFactory(
@@ -1138,10 +1157,17 @@ class TestScanCylinderMutation:
         assert data["movement"]["movementType"] == "DISTRIBUTOR_TO_VENDOR"
 
     def test_condemn_cylinder(self, execute_query):
+        vendor = VendorFactory()
+        brand = BrandFactory()
         cyl = CylinderFactory(
-            serial_number="SCAN-CONDEMN",
-            current_plant=None, current_distributor=None, current_vendor=None,
+            serial_number="SCAN-CONDEMN", brand=brand,
+            current_plant=None, current_distributor=None, current_vendor=vendor,
             status="empty",
+        )
+        # Seed inventory to verify decrement
+        CylinderInventory.objects.create(
+            vendor=vendor, brand=brand,
+            cylinder_size="13kg", cylinder_status="empty", count=3,
         )
         result = execute_query(
             self.MUTATION,
@@ -1156,11 +1182,29 @@ class TestScanCylinderMutation:
         assert data["cylinder"]["status"] == "CONDEMNED"
         assert data["movement"] is None   # No movement for condemn
 
+        # Verify is_active set to False and holder cleared
+        cyl.refresh_from_db()
+        assert cyl.is_active is False
+        assert cyl.current_vendor is None
+
+        # Verify inventory decremented
+        inv = CylinderInventory.objects.get(
+            vendor=vendor, brand=brand,
+            cylinder_size="13kg", cylinder_status="empty",
+        )
+        assert inv.count == 2
+
     def test_mark_lost(self, execute_query):
+        dist = DistributorFactory()
+        brand = BrandFactory()
         cyl = CylinderFactory(
-            serial_number="SCAN-LOST",
-            current_plant=None, current_distributor=None, current_vendor=None,
+            serial_number="SCAN-LOST", brand=brand,
+            current_plant=None, current_distributor=dist, current_vendor=None,
             status="full",
+        )
+        CylinderInventory.objects.create(
+            distributor=dist, brand=brand,
+            cylinder_size="13kg", cylinder_status="full", count=5,
         )
         result = execute_query(
             self.MUTATION,
@@ -1176,9 +1220,17 @@ class TestScanCylinderMutation:
 
         cyl.refresh_from_db()
         assert cyl.status == "lost"
+        assert cyl.is_active is False
         assert cyl.current_plant is None
         assert cyl.current_distributor is None
         assert cyl.current_vendor is None
+
+        # Verify inventory decremented
+        inv = CylinderInventory.objects.get(
+            distributor=dist, brand=brand,
+            cylinder_size="13kg", cylinder_status="full",
+        )
+        assert inv.count == 4
 
     def test_invalid_action_rejected(self, execute_query):
         cyl = CylinderFactory(
@@ -1624,10 +1676,11 @@ class TestMissingCylinders:
     """
 
     def test_lost_status_shows_as_missing(self, execute_query):
+        """Lost cylinders appear in missing report even when is_active=False."""
         cyl = CylinderFactory(
             serial_number="LOST-001",
             current_plant=None, current_distributor=None, current_vendor=None,
-            status="lost",
+            status="lost", is_active=False,
         )
         result = execute_query(self.QUERY, variables={"daysMissing": 0})
         assert result.errors is None
@@ -1669,12 +1722,12 @@ class TestMissingCylinders:
         CylinderFactory(
             serial_number="MISS-A", brand=brand_a,
             current_plant=None, current_distributor=None, current_vendor=None,
-            status="lost",
+            status="lost", is_active=False,
         )
         CylinderFactory(
             serial_number="MISS-B", brand=brand_b,
             current_plant=None, current_distributor=None, current_vendor=None,
-            status="lost",
+            status="lost", is_active=False,
         )
 
         result = execute_query(
