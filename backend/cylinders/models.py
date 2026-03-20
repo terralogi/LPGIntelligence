@@ -22,6 +22,7 @@ class Cylinder(TimestampedModel):
         ("in_transit", "In Transit"),
         ("refilling", "At Plant – Refilling"),
         ("condemned", "Condemned / Out of Service"),
+        ("lost", "Lost / Missing"),
     ]
 
     serial_number = models.CharField(
@@ -158,6 +159,62 @@ class CylinderMovement(TimestampedModel):
 
     def __str__(self):
         return f"{self.cylinder.serial_number} – {self.get_movement_type_display()}"
+
+
+class CylinderSafetyInspection(TimestampedModel):
+    """
+    A mandatory safety inspection record for a cylinder.
+
+    BCRM regulations require a documented inspection before each refill.
+    Cylinders that fail inspection are condemned; cylinders overdue for
+    inspection (> INSPECTION_INTERVAL_DAYS since last pass) are flagged.
+    """
+
+    RESULT_CHOICES = [
+        ("pass", "Pass"),
+        ("fail", "Fail"),
+        ("conditional", "Conditional Pass"),
+    ]
+
+    INSPECTION_INTERVAL_DAYS = 365 * 5  # 5-year re-qualification cycle
+
+    cylinder = models.ForeignKey(
+        Cylinder, on_delete=models.CASCADE, related_name="inspections",
+    )
+    inspected_at = models.DateTimeField()
+    inspector_name = models.CharField(max_length=100)
+    inspected_by = models.ForeignKey(
+        "auth.User", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    plant = models.ForeignKey(
+        "plants.FillingPlant", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="inspections",
+        help_text="Plant where the inspection took place.",
+    )
+    result = models.CharField(max_length=12, choices=RESULT_CHOICES)
+    notes = models.TextField(blank=True)
+
+    # Specific check results
+    valve_ok = models.BooleanField(default=True)
+    body_ok = models.BooleanField(default=True)
+    weight_ok = models.BooleanField(default=True)
+    markings_ok = models.BooleanField(default=True)
+    expiry_date_ok = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "cylinder_safety_inspections"
+        ordering = ["-inspected_at"]
+        indexes = [
+            models.Index(fields=["cylinder", "-inspected_at"]),
+            models.Index(fields=["result"]),
+            models.Index(fields=["plant", "-inspected_at"]),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.cylinder.serial_number} – {self.get_result_display()} "
+            f"({self.inspected_at:%Y-%m-%d})"
+        )
 
 
 class CylinderInventory(TimestampedModel):
