@@ -126,6 +126,21 @@ class TransferItemsLoader(DataLoader):
         return Promise.resolve([grouped.get(tid, []) for tid in transfer_ids])
 
 
+class CylinderInspectionsLoader(DataLoader):
+    """Batch-load CylinderSafetyInspection rows for a list of cylinder PKs."""
+
+    def batch_load_fn(self, cylinder_ids):
+        from cylinders.models import CylinderSafetyInspection
+
+        inspections = CylinderSafetyInspection.objects.filter(
+            cylinder_id__in=cylinder_ids
+        ).order_by("-inspected_at")
+        grouped = defaultdict(list)
+        for insp in inspections:
+            grouped[insp.cylinder_id].append(insp)
+        return Promise.resolve([grouped.get(cid, []) for cid in cylinder_ids])
+
+
 # ── Registry (one per request) ────────────────────────────────────
 
 
@@ -145,3 +160,4 @@ class DataLoaderRegistry:
         self.order_items = OrderItemsLoader()
         self.inventory = InventoryLoader()
         self.transfer_items = TransferItemsLoader()
+        self.cylinder_inspections = CylinderInspectionsLoader()

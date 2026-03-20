@@ -1,14 +1,20 @@
 """Tests for Cylinder models and GraphQL operations."""
 
+import datetime
+
 import pytest
+from django.utils import timezone
+
 from core.factories import (
     BrandFactory, CylinderFactory, FillingPlantFactory,
     DistributorFactory, VendorFactory,
     InventoryTransferFactory, InventoryTransferItemFactory,
+    CylinderSafetyInspectionFactory,
 )
 from cylinders.models import (
     Cylinder, CylinderMovement, CylinderInventory,
     InventoryTransfer, InventoryTransferItem,
+    CylinderSafetyInspection,
 )
 
 
@@ -828,3 +834,1041 @@ class TestBackwardCompatibility:
         )
         assert result.errors is None
         assert result.data["recordCylinderMovement"]["ok"] is True
+
+
+# =====================================================================
+# BCRM Safety Inspection tests
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestCylinderSafetyInspectionModel:
+    def test_create_inspection(self):
+        inspection = CylinderSafetyInspectionFactory()
+        assert inspection.pk is not None
+        assert inspection.result == "pass"
+        assert inspection.valve_ok is True
+
+    def test_fail_inspection(self):
+        inspection = CylinderSafetyInspectionFactory(result="fail", valve_ok=False)
+        assert inspection.result == "fail"
+        assert inspection.valve_ok is False
+
+    def test_conditional_inspection(self):
+        inspection = CylinderSafetyInspectionFactory(
+            result="conditional", body_ok=False,
+        )
+        assert inspection.result == "conditional"
+        assert inspection.body_ok is False
+
+    def test_inspection_linked_to_cylinder(self):
+        cyl = CylinderFactory(serial_number="INSP-001")
+        inspection = CylinderSafetyInspectionFactory(cylinder=cyl)
+        assert inspection.cylinder == cyl
+        assert cyl.inspections.count() == 1
+
+    def test_inspection_linked_to_plant(self):
+        plant = FillingPlantFactory()
+        inspection = CylinderSafetyInspectionFactory(plant=plant)
+        assert inspection.plant == plant
+
+    def test_inspection_interval_days(self):
+        assert CylinderSafetyInspection.INSPECTION_INTERVAL_DAYS == 365 * 5
+
+
+@pytest.mark.django_db
+class TestRecordSafetyInspectionMutation:
+    MUTATION = """
+        mutation(
+            $cylinderId: ID!
+            $result: String!
+            $inspectorName: String!
+            $plantId: ID
+            $notes: String
+            $valveOk: Boolean
+            $bodyOk: Boolean
+            $weightOk: Boolean
+            $markingsOk: Boolean
+            $expiryDateOk: Boolean
+        ) {
+            recordSafetyInspection(
+                cylinderId: $cylinderId
+                result: $result
+                inspectorName: $inspectorName
+                plantId: $plantId
+                notes: $notes
+                valveOk: $valveOk
+                bodyOk: $bodyOk
+                weightOk: $weightOk
+                markingsOk: $markingsOk
+                expiryDateOk: $expiryDateOk
+            ) {
+                ok
+                inspection {
+                    result
+                    inspectorName
+                    valveOk
+                    bodyOk
+                    weightOk
+                    markingsOk
+                    expiryDateOk
+                    notes
+                }
+                cylinder {
+                    status
+                    lastInspectionDate
+                    isActive
+                }
+            }
+        }
+    """
+
+    def test_pass_inspection(self, execute_query):
+        cyl = CylinderFactory(
+            status="empty", current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "cylinderId": str(cyl.pk),
+                "result": "pass",
+                "inspectorName": "John Inspector",
+                "notes": "All good",
+            },
+        )
+        assert result.errors is None
+        data = result.data["recordSafetyInspection"]
+        assert data["ok"] is True
+        assert data["inspection"]["result"] == "PASS"
+        assert data["inspection"]["inspectorName"] == "John Inspector"
+        assert data["cylinder"]["status"] == "EMPTY"
+        assert data["cylinder"]["isActive"] is True
+        assert data["cylinder"]["lastInspectionDate"] is not None
+
+    def test_fail_inspection_condemns_cylinder(self, execute_query):
+        cyl = CylinderFactory(
+            status="empty", current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "cylinderId": str(cyl.pk),
+                "result": "fail",
+                "inspectorName": "Jane Inspector",
+                "valveOk": False,
+                "bodyOk": False,
+            },
+        )
+        assert result.errors is None
+        data = result.data["recordSafetyInspection"]
+        assert data["ok"] is True
+        assert data["inspection"]["result"] == "FAIL"
+        assert data["inspection"]["valveOk"] is False
+        assert data["inspection"]["bodyOk"] is False
+        assert data["cylinder"]["status"] == "CONDEMNED"
+        assert data["cylinder"]["isActive"] is False
+
+        # Verify in DB
+        cyl.refresh_from_db()
+        assert cyl.status == "condemned"
+        assert cyl.is_active is False
+
+    def test_conditional_inspection_does_not_condemn(self, execute_query):
+        cyl = CylinderFactory(
+            status="empty", current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "cylinderId": str(cyl.pk),
+                "result": "conditional",
+                "inspectorName": "Test Inspector",
+                "markingsOk": False,
+            },
+        )
+        assert result.errors is None
+        data = result.data["recordSafetyInspection"]
+        assert data["ok"] is True
+        assert data["cylinder"]["status"] == "EMPTY"
+        assert data["cylinder"]["isActive"] is True
+
+    def test_inspection_with_plant(self, execute_query):
+        plant = FillingPlantFactory()
+        cyl = CylinderFactory(
+            status="empty", current_plant=plant,
+            current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "cylinderId": str(cyl.pk),
+                "result": "pass",
+                "inspectorName": "Plant Inspector",
+                "plantId": str(plant.pk),
+            },
+        )
+        assert result.errors is None
+        data = result.data["recordSafetyInspection"]
+        assert data["ok"] is True
+
+        # Verify inspection linked to plant
+        inspection = CylinderSafetyInspection.objects.get(cylinder=cyl)
+        assert inspection.plant_id == plant.pk
+
+    def test_invalid_result_rejected(self, execute_query):
+        cyl = CylinderFactory(
+            status="empty", current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "cylinderId": str(cyl.pk),
+                "result": "invalid_result",
+                "inspectorName": "Test Inspector",
+            },
+        )
+        assert result.errors is not None
+        assert "Invalid result" in str(result.errors[0])
+
+    def test_updates_last_inspection_date(self, execute_query):
+        cyl = CylinderFactory(
+            status="empty", current_distributor=None, current_vendor=None,
+            last_inspection_date=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "cylinderId": str(cyl.pk),
+                "result": "pass",
+                "inspectorName": "Test Inspector",
+            },
+        )
+        assert result.errors is None
+        cyl.refresh_from_db()
+        assert cyl.last_inspection_date == timezone.now().date()
+
+
+# =====================================================================
+# BCRM Cylinder Scanning tests (Phase 2 QR-based, backward compatible)
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestScanCylinderMutation:
+    MUTATION = """
+        mutation(
+            $serialNumber: String!
+            $action: String!
+            $locationId: ID
+            $notes: String
+        ) {
+            scanCylinder(
+                serialNumber: $serialNumber
+                action: $action
+                locationId: $locationId
+                notes: $notes
+            ) {
+                ok
+                message
+                cylinder {
+                    serialNumber
+                    status
+                    lastKnownLocation
+                }
+                movement {
+                    movementType
+                }
+            }
+        }
+    """
+
+    def test_dispatch_from_plant(self, execute_query):
+        plant = FillingPlantFactory()
+        dist = DistributorFactory()
+        brand = BrandFactory()
+        cyl = CylinderFactory(
+            serial_number="SCAN-001", brand=brand,
+            current_plant=plant, current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        CylinderInventory.objects.create(
+            plant=plant, brand=brand,
+            cylinder_size="13kg", cylinder_status="full", count=5,
+        )
+
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-001",
+                "action": "dispatch_from_plant",
+                "locationId": str(dist.pk),
+            },
+        )
+        assert result.errors is None
+        data = result.data["scanCylinder"]
+        assert data["ok"] is True
+        assert "SCAN-001" in data["message"]
+        assert data["movement"]["movementType"] == "PLANT_TO_DISTRIBUTOR"
+
+    def test_deliver_to_vendor(self, execute_query):
+        dist = DistributorFactory()
+        vendor = VendorFactory()
+        brand = BrandFactory()
+        cyl = CylinderFactory(
+            serial_number="SCAN-002", brand=brand,
+            current_plant=None, current_distributor=dist, current_vendor=None,
+            status="full",
+        )
+        CylinderInventory.objects.create(
+            distributor=dist, brand=brand,
+            cylinder_size="13kg", cylinder_status="full", count=3,
+        )
+
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-002",
+                "action": "deliver_to_vendor",
+                "locationId": str(vendor.pk),
+            },
+        )
+        assert result.errors is None
+        data = result.data["scanCylinder"]
+        assert data["ok"] is True
+        assert data["movement"]["movementType"] == "DISTRIBUTOR_TO_VENDOR"
+
+    def test_condemn_cylinder(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="SCAN-CONDEMN",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="empty",
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-CONDEMN",
+                "action": "condemn",
+            },
+        )
+        assert result.errors is None
+        data = result.data["scanCylinder"]
+        assert data["ok"] is True
+        assert data["cylinder"]["status"] == "CONDEMNED"
+        assert data["movement"] is None   # No movement for condemn
+
+    def test_mark_lost(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="SCAN-LOST",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-LOST",
+                "action": "mark_lost",
+            },
+        )
+        assert result.errors is None
+        data = result.data["scanCylinder"]
+        assert data["ok"] is True
+        assert data["cylinder"]["status"] == "LOST"
+
+        cyl.refresh_from_db()
+        assert cyl.status == "lost"
+        assert cyl.current_plant is None
+        assert cyl.current_distributor is None
+        assert cyl.current_vendor is None
+
+    def test_invalid_action_rejected(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="SCAN-BAD",
+            current_plant=None, current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-BAD",
+                "action": "completely_invalid",
+            },
+        )
+        assert result.errors is not None
+        assert "Invalid scan action" in str(result.errors[0])
+
+    def test_inactive_cylinder_rejected(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="SCAN-INACTIVE",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            is_active=False,
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-INACTIVE",
+                "action": "condemn",
+            },
+        )
+        assert result.errors is not None
+        assert "not found or inactive" in str(result.errors[0])
+
+    def test_nonexistent_cylinder_rejected(self, execute_query):
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "DOES-NOT-EXIST",
+                "action": "condemn",
+            },
+        )
+        assert result.errors is not None
+        assert "not found or inactive" in str(result.errors[0])
+
+    def test_action_requires_location_id(self, execute_query):
+        """deliver_to_vendor needs a destination location_id."""
+        dist = DistributorFactory()
+        brand = BrandFactory()
+        cyl = CylinderFactory(
+            serial_number="SCAN-NOLOC", brand=brand,
+            current_plant=None, current_distributor=dist, current_vendor=None,
+            status="full",
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-NOLOC",
+                "action": "deliver_to_vendor",
+                # location_id intentionally omitted
+            },
+        )
+        assert result.errors is not None
+        assert "requires location_id" in str(result.errors[0])
+
+    def test_cylinder_not_at_expected_holder(self, execute_query):
+        """dispatch_from_plant requires cylinder to be at a plant."""
+        dist = DistributorFactory()
+        brand = BrandFactory()
+        cyl = CylinderFactory(
+            serial_number="SCAN-WRONG-HOLDER", brand=brand,
+            current_plant=None, current_distributor=dist, current_vendor=None,
+            status="full",
+        )
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "serialNumber": "SCAN-WRONG-HOLDER",
+                "action": "dispatch_from_plant",
+                "locationId": str(dist.pk),
+            },
+        )
+        assert result.errors is not None
+        assert "not currently at a" in str(result.errors[0])
+
+
+# =====================================================================
+# BCRM Batch Processing tests
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestProcessBatchMutation:
+    MUTATION = """
+        mutation($scans: [CylinderScanInput]!) {
+            processBatch(scans: $scans) {
+                batchId
+                processedCount
+                failedCount
+                results {
+                    serialNumber
+                    ok
+                    error
+                }
+            }
+        }
+    """
+
+    def test_batch_mixed_success_and_failure(self, execute_query):
+        """Some scans succeed, some fail — failures don't affect successes."""
+        cyl = CylinderFactory(
+            serial_number="BATCH-OK",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="empty",
+        )
+
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "scans": [
+                    {"serialNumber": "BATCH-OK", "action": "condemn"},
+                    {"serialNumber": "BATCH-MISSING", "action": "condemn"},
+                ],
+            },
+        )
+        assert result.errors is None
+        data = result.data["processBatch"]
+        assert data["batchId"].startswith("BATCH-")
+        assert data["processedCount"] == 1
+        assert data["failedCount"] == 1
+        assert len(data["results"]) == 2
+
+        # Check individual results
+        results_by_sn = {r["serialNumber"]: r for r in data["results"]}
+        assert results_by_sn["BATCH-OK"]["ok"] is True
+        assert results_by_sn["BATCH-OK"]["error"] is None
+        assert results_by_sn["BATCH-MISSING"]["ok"] is False
+        assert "not found" in results_by_sn["BATCH-MISSING"]["error"]
+
+        # Verify the successful one was actually processed
+        cyl.refresh_from_db()
+        assert cyl.status == "condemned"
+
+    def test_batch_all_successful(self, execute_query):
+        CylinderFactory(
+            serial_number="BATCH-A",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="empty",
+        )
+        CylinderFactory(
+            serial_number="BATCH-B",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="full",
+        )
+
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "scans": [
+                    {"serialNumber": "BATCH-A", "action": "mark_lost"},
+                    {"serialNumber": "BATCH-B", "action": "condemn"},
+                ],
+            },
+        )
+        assert result.errors is None
+        data = result.data["processBatch"]
+        assert data["processedCount"] == 2
+        assert data["failedCount"] == 0
+
+    def test_empty_batch(self, execute_query):
+        result = execute_query(
+            self.MUTATION,
+            variables={"scans": []},
+        )
+        assert result.errors is None
+        data = result.data["processBatch"]
+        assert data["processedCount"] == 0
+        assert data["failedCount"] == 0
+        assert data["results"] == []
+
+
+# =====================================================================
+# BCRM Compliance Report tests
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestBCRMComplianceReport:
+    QUERY = """
+        query($brandId: ID!, $startDate: Date!, $endDate: Date!) {
+            bcrmComplianceReport(
+                brandId: $brandId
+                startDate: $startDate
+                endDate: $endDate
+            ) {
+                totalCylinders
+                cylindersInCirculation
+                missingCylinders
+                condemnedCylinders
+                inspectionOverdueCount
+                safetyInspectionsPerformed
+                safetyFailures
+                unauthorizedMovements
+                complianceScore
+            }
+        }
+    """
+
+    def test_basic_compliance_report(self, execute_query):
+        brand = BrandFactory()
+        plant = FillingPlantFactory()
+        # Create active cylinders of various statuses
+        CylinderFactory(
+            brand=brand, current_plant=plant,
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        CylinderFactory(
+            brand=brand, current_plant=plant,
+            current_distributor=None, current_vendor=None,
+            status="empty",
+        )
+        # One lost
+        CylinderFactory(
+            brand=brand,
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="lost",
+        )
+
+        today = datetime.date.today().isoformat()
+        result = execute_query(
+            self.QUERY,
+            variables={
+                "brandId": str(brand.pk),
+                "startDate": today,
+                "endDate": today,
+            },
+        )
+        assert result.errors is None
+        metrics = result.data["bcrmComplianceReport"]
+        assert metrics["totalCylinders"] == 3
+        assert metrics["cylindersInCirculation"] == 2
+        assert metrics["missingCylinders"] == 1
+        assert metrics["condemnedCylinders"] == 0
+        # No inspections performed → all should be overdue
+        assert metrics["inspectionOverdueCount"] == 3
+        assert metrics["safetyInspectionsPerformed"] == 0
+        assert metrics["safetyFailures"] == 0
+        assert metrics["unauthorizedMovements"] == 0
+        assert isinstance(metrics["complianceScore"], float)
+
+    def test_compliance_with_inspections(self, execute_query):
+        brand = BrandFactory()
+        plant = FillingPlantFactory()
+        cyl = CylinderFactory(
+            brand=brand, current_plant=plant,
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        # Pass inspection
+        CylinderSafetyInspectionFactory(
+            cylinder=cyl, result="pass", plant=plant,
+        )
+        # Fail inspection
+        cyl2 = CylinderFactory(
+            brand=brand, current_plant=plant,
+            current_distributor=None, current_vendor=None,
+            status="condemned", is_active=True,
+        )
+        CylinderSafetyInspectionFactory(
+            cylinder=cyl2, result="fail",
+        )
+
+        today = datetime.date.today().isoformat()
+        result = execute_query(
+            self.QUERY,
+            variables={
+                "brandId": str(brand.pk),
+                "startDate": today,
+                "endDate": today,
+            },
+        )
+        assert result.errors is None
+        metrics = result.data["bcrmComplianceReport"]
+        assert metrics["totalCylinders"] == 2
+        assert metrics["safetyInspectionsPerformed"] == 2
+        assert metrics["safetyFailures"] == 1
+
+    def test_zero_cylinders_edge_case(self, execute_query):
+        brand = BrandFactory()
+        today = datetime.date.today().isoformat()
+        result = execute_query(
+            self.QUERY,
+            variables={
+                "brandId": str(brand.pk),
+                "startDate": today,
+                "endDate": today,
+            },
+        )
+        assert result.errors is None
+        metrics = result.data["bcrmComplianceReport"]
+        assert metrics["totalCylinders"] == 0
+        assert metrics["complianceScore"] == 100.0
+
+    def test_compliance_score_range(self, execute_query):
+        """Compliance score must be between 0 and 100."""
+        brand = BrandFactory()
+        plant = FillingPlantFactory()
+        # Create 10 active cylinders
+        for i in range(10):
+            CylinderFactory(
+                brand=brand, current_plant=plant,
+                current_distributor=None, current_vendor=None,
+                status="full",
+            )
+
+        today = datetime.date.today().isoformat()
+        result = execute_query(
+            self.QUERY,
+            variables={
+                "brandId": str(brand.pk),
+                "startDate": today,
+                "endDate": today,
+            },
+        )
+        assert result.errors is None
+        score = result.data["bcrmComplianceReport"]["complianceScore"]
+        assert 0 <= score <= 100
+
+
+# =====================================================================
+# BCRM Overdue Inspections query tests
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestOverdueInspections:
+    QUERY = """
+        query($brandId: ID, $daysOverdue: Int, $limit: Int) {
+            overdueInspections(
+                brandId: $brandId
+                daysOverdue: $daysOverdue
+                limit: $limit
+            ) {
+                serialNumber
+                isInspectionOverdue
+            }
+        }
+    """
+
+    def test_never_inspected_is_overdue(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="OVERDUE-NEVER",
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        result = execute_query(self.QUERY, variables={})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["overdueInspections"]]
+        assert "OVERDUE-NEVER" in serials
+
+    def test_recently_inspected_not_overdue(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="RECENT-INSP",
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        CylinderSafetyInspectionFactory(cylinder=cyl, result="pass")
+
+        # With default threshold (5 years), recently inspected is NOT overdue
+        result = execute_query(self.QUERY, variables={})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["overdueInspections"]]
+        assert "RECENT-INSP" not in serials
+
+    def test_overdue_with_custom_days(self, execute_query):
+        """Use a 0-day threshold so every cylinder without today's pass is overdue."""
+        cyl = CylinderFactory(
+            serial_number="CUSTOM-DAYS",
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        # Inspection was 2 days ago
+        CylinderSafetyInspectionFactory(
+            cylinder=cyl, result="pass",
+            inspected_at=timezone.now() - datetime.timedelta(days=2),
+        )
+        result = execute_query(self.QUERY, variables={"daysOverdue": 1})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["overdueInspections"]]
+        assert "CUSTOM-DAYS" in serials
+
+    def test_filter_by_brand(self, execute_query):
+        brand_a = BrandFactory()
+        brand_b = BrandFactory()
+        CylinderFactory(
+            serial_number="BRAND-A", brand=brand_a,
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        CylinderFactory(
+            serial_number="BRAND-B", brand=brand_b,
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+
+        result = execute_query(
+            self.QUERY, variables={"brandId": str(brand_a.pk)},
+        )
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["overdueInspections"]]
+        assert "BRAND-A" in serials
+        assert "BRAND-B" not in serials
+
+    def test_condemned_excluded_from_overdue(self, execute_query):
+        CylinderFactory(
+            serial_number="CONDEMNED-SKIP",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="condemned",
+        )
+        result = execute_query(self.QUERY, variables={})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["overdueInspections"]]
+        assert "CONDEMNED-SKIP" not in serials
+
+
+# =====================================================================
+# BCRM Missing Cylinders query tests
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestMissingCylinders:
+    QUERY = """
+        query($brandId: ID, $daysMissing: Int, $limit: Int) {
+            missingCylinders(
+                brandId: $brandId
+                daysMissing: $daysMissing
+                limit: $limit
+            ) {
+                serialNumber
+                status
+            }
+        }
+    """
+
+    def test_lost_status_shows_as_missing(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="LOST-001",
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="lost",
+        )
+        result = execute_query(self.QUERY, variables={"daysMissing": 0})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["missingCylinders"]]
+        assert "LOST-001" in serials
+
+    def test_stale_cylinder_shows_as_missing(self, execute_query):
+        """Cylinder with no movement for > days_missing is flagged."""
+        plant = FillingPlantFactory()
+        cyl = CylinderFactory(
+            serial_number="STALE-001",
+            current_plant=plant, current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        # Override created_at to be old
+        Cylinder.objects.filter(pk=cyl.pk).update(
+            created_at=timezone.now() - datetime.timedelta(days=60),
+        )
+        result = execute_query(self.QUERY, variables={"daysMissing": 30})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["missingCylinders"]]
+        assert "STALE-001" in serials
+
+    def test_recent_cylinder_not_missing(self, execute_query):
+        """Cylinder just created is not flagged."""
+        CylinderFactory(
+            serial_number="FRESH-001",
+            current_distributor=None, current_vendor=None,
+            status="full",
+        )
+        result = execute_query(self.QUERY, variables={"daysMissing": 30})
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["missingCylinders"]]
+        assert "FRESH-001" not in serials
+
+    def test_filter_by_brand(self, execute_query):
+        brand_a = BrandFactory()
+        brand_b = BrandFactory()
+        CylinderFactory(
+            serial_number="MISS-A", brand=brand_a,
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="lost",
+        )
+        CylinderFactory(
+            serial_number="MISS-B", brand=brand_b,
+            current_plant=None, current_distributor=None, current_vendor=None,
+            status="lost",
+        )
+
+        result = execute_query(
+            self.QUERY,
+            variables={"brandId": str(brand_a.pk), "daysMissing": 0},
+        )
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["missingCylinders"]]
+        assert "MISS-A" in serials
+        assert "MISS-B" not in serials
+
+
+# =====================================================================
+# BCRM + Cylinder by QR query test
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestCylinderByQR:
+    def test_lookup_by_qr_code(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="QR-TEST",
+            current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            """
+            query($qr: String!) {
+                cylinderByQr(qrCode: $qr) {
+                    serialNumber
+                }
+            }
+            """,
+            variables={"qr": str(cyl.qr_code)},
+        )
+        assert result.errors is None
+        assert result.data["cylinderByQr"]["serialNumber"] == "QR-TEST"
+
+    def test_qr_not_found(self, execute_query):
+        result = execute_query(
+            """
+            query {
+                cylinderByQr(qrCode: "00000000-0000-0000-0000-000000000000") {
+                    serialNumber
+                }
+            }
+            """,
+        )
+        assert result.errors is None
+        assert result.data["cylinderByQr"] is None
+
+
+# =====================================================================
+# BCRM Computed fields on CylinderType
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestCylinderComputedFields:
+    def test_days_since_last_movement(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="DAYS-001",
+            current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            """
+            query($sn: String!) {
+                cylinderBySerial(serialNumber: $sn) {
+                    daysSinceLastMovement
+                }
+            }
+            """,
+            variables={"sn": "DAYS-001"},
+        )
+        assert result.errors is None
+        days = result.data["cylinderBySerial"]["daysSinceLastMovement"]
+        assert isinstance(days, int)
+        assert days >= 0
+
+    def test_is_inspection_overdue_no_inspections(self, execute_query):
+        cyl = CylinderFactory(
+            serial_number="OVERDUE-FIELD",
+            current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            """
+            query($sn: String!) {
+                cylinderBySerial(serialNumber: $sn) {
+                    isInspectionOverdue
+                }
+            }
+            """,
+            variables={"sn": "OVERDUE-FIELD"},
+        )
+        assert result.errors is None
+        assert result.data["cylinderBySerial"]["isInspectionOverdue"] is True
+
+    def test_last_known_location(self, execute_query):
+        plant = FillingPlantFactory()
+        cyl = CylinderFactory(
+            serial_number="LOC-001",
+            current_plant=plant, current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            """
+            query($sn: String!) {
+                cylinderBySerial(serialNumber: $sn) {
+                    lastKnownLocation
+                }
+            }
+            """,
+            variables={"sn": "LOC-001"},
+        )
+        assert result.errors is None
+        loc = result.data["cylinderBySerial"]["lastKnownLocation"]
+        assert loc == f"plant:{plant.pk}"
+
+
+# =====================================================================
+# BCRM Backward Compatibility — ensure inventory transfers still work
+# =====================================================================
+
+
+@pytest.mark.django_db
+class TestBCRMBackwardCompatibility:
+    """Verify BCRM additions don't break the MVP inventory transfer flow."""
+
+    def test_inventory_transfer_still_works(self, execute_query):
+        brand = BrandFactory()
+        dist = DistributorFactory()
+        vendor = VendorFactory()
+        CylinderInventory.objects.create(
+            distributor=dist, brand=brand,
+            cylinder_size="13kg", cylinder_status="full", count=20,
+        )
+
+        result = execute_query(
+            """
+            mutation($fromId: ID!, $toId: ID!, $items: [TransferItemInput]!) {
+                recordInventoryTransfer(
+                    transferType: "distributor_to_vendor"
+                    fromId: $fromId
+                    toId: $toId
+                    items: $items
+                ) {
+                    ok
+                    transfer { transferNumber status }
+                }
+            }
+            """,
+            variables={
+                "fromId": str(dist.pk),
+                "toId": str(vendor.pk),
+                "items": [
+                    {
+                        "brandId": str(brand.pk),
+                        "cylinderSize": "13kg",
+                        "cylinderStatus": "full",
+                        "quantity": 5,
+                    }
+                ],
+            },
+        )
+        assert result.errors is None
+        data = result.data["recordInventoryTransfer"]
+        assert data["ok"] is True
+        assert data["transfer"]["status"] == "CONFIRMED"
+
+    def test_cylinder_lost_status_in_model(self):
+        """Verify 'lost' status was added to Cylinder choices."""
+        status_values = [c[0] for c in Cylinder.STATUS_CHOICES]
+        assert "lost" in status_values
+
+    def test_all_cylinders_filter_by_brand(self, execute_query):
+        brand_a = BrandFactory()
+        brand_b = BrandFactory()
+        CylinderFactory(
+            serial_number="BRAND-FILTER-A", brand=brand_a,
+            current_distributor=None, current_vendor=None,
+        )
+        CylinderFactory(
+            serial_number="BRAND-FILTER-B", brand=brand_b,
+            current_distributor=None, current_vendor=None,
+        )
+        result = execute_query(
+            """
+            query($brandId: ID!) {
+                allCylinders(brandId: $brandId) {
+                    serialNumber
+                }
+            }
+            """,
+            variables={"brandId": str(brand_a.pk)},
+        )
+        assert result.errors is None
+        serials = [c["serialNumber"] for c in result.data["allCylinders"]]
+        assert "BRAND-FILTER-A" in serials
+        assert "BRAND-FILTER-B" not in serials

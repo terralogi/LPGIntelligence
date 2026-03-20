@@ -189,3 +189,16 @@ class InventoryTransferItemFactory(DjangoModelFactory):
     cylinder_size = "13kg"
     cylinder_status = "full"
     quantity = 10
+
+
+class CylinderSafetyInspectionFactory(DjangoModelFactory):
+    class Meta:
+        model = "cylinders.CylinderSafetyInspection"
+
+    cylinder = factory.SubFactory(CylinderFactory)
+    inspected_at = factory.LazyFunction(
+        lambda: __import__("django.utils.timezone", fromlist=["now"]).now()
+    )
+    inspector_name = "Inspector Test"
+    inspected_by = factory.SubFactory(UserFactory)
+    result = "pass"
