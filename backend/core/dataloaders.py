@@ -113,6 +113,19 @@ class InventoryLoader(DataLoader):
         return Promise.resolve([results.get(k, []) for k in keys])
 
 
+class TransferItemsLoader(DataLoader):
+    """Batch-load InventoryTransferItem rows for a list of transfer PKs."""
+
+    def batch_load_fn(self, transfer_ids):
+        from cylinders.models import InventoryTransferItem
+
+        items = InventoryTransferItem.objects.filter(transfer_id__in=transfer_ids)
+        grouped = defaultdict(list)
+        for item in items:
+            grouped[item.transfer_id].append(item)
+        return Promise.resolve([grouped.get(tid, []) for tid in transfer_ids])
+
+
 # ── Registry (one per request) ────────────────────────────────────
 
 
@@ -131,3 +144,4 @@ class DataLoaderRegistry:
         self.plant_capacities = PlantCapacitiesLoader()
         self.order_items = OrderItemsLoader()
         self.inventory = InventoryLoader()
+        self.transfer_items = TransferItemsLoader()
