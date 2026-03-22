@@ -137,7 +137,6 @@ class DeliveryRoute(TimestampedModel):
         db_table = "delivery_routes"
         ordering = ["-route_date", "-created_at"]
         indexes = [
-            models.Index(fields=["route_number"]),
             models.Index(fields=["distributor", "route_date"]),
             models.Index(fields=["status"]),
             models.Index(fields=["route_date"]),
@@ -244,7 +243,6 @@ class RouteStop(TimestampedModel):
         db_table = "route_stops"
         ordering = ["route", "stop_order"]
         indexes = [
-            models.Index(fields=["route", "stop_order"]),
             models.Index(fields=["vendor"]),
             models.Index(fields=["status"]),
         ]

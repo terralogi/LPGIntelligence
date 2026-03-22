@@ -66,10 +66,27 @@ def cluster_orders_by_geography(orders, vehicle_capacity):
     clusters: list[list] = []          # list of (order_list, total_cyl, centroid_lat, centroid_lon)
     cluster_meta: list[dict] = []
 
+    import logging
+    logger = logging.getLogger(__name__)
+
     for order in geolocated:
         total_qty = sum(item.quantity for item in order.items.all())
         v_lat = float(order.vendor.latitude)
         v_lon = float(order.vendor.longitude)
+
+        if total_qty > vehicle_capacity:
+            logger.warning(
+                "Order %s requires %d cylinders but vehicle capacity is %d. "
+                "Placing in its own over-capacity cluster.",
+                order.pk, total_qty, vehicle_capacity,
+            )
+            clusters.append([order])
+            cluster_meta.append({
+                "lat": v_lat,
+                "lon": v_lon,
+                "count": total_qty,
+            })
+            continue
 
         best_cluster_idx = None
         best_dist = float("inf")

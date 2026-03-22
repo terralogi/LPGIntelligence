@@ -58,6 +58,16 @@ def _require_auth(info):
     return user
 
 
+def _require_distributor_access(user, distributor_id):
+    """Verify the user owns the distributor or is staff."""
+    if user.is_staff:
+        return
+    if not hasattr(user, "distributor_profile") or str(user.distributor_profile.pk) != str(distributor_id):
+        raise PermissionError(
+            "You do not have permission to act on this distributor."
+        )
+
+
 class Query(graphene.ObjectType):
     # Vehicles
     vehicle = graphene.Field(VehicleType, id=graphene.ID(required=True))
@@ -133,12 +143,26 @@ class Query(graphene.ObjectType):
 
     def resolve_nearby_vendors(root, info, latitude, longitude, radius_km=10.0, limit=20):
         from vendors.models import Vendor
-        # Filter vendors with GPS coordinates, then compute distance in Python
-        # Phase 2 will use PostGIS or Google Maps Distance Matrix
+        from decimal import Decimal
+
+        # Coarse bounding-box filter in SQL before Python haversine.
+        # 1 degree of latitude ≈ 111 km; longitude varies by cos(lat).
+        import math
+        lat_delta = Decimal(str(round(radius_km / 111.0, 7)))
+        lon_delta = Decimal(str(round(
+            radius_km / (111.0 * max(math.cos(math.radians(latitude)), 0.01)), 7
+        )))
+        centre_lat = Decimal(str(latitude))
+        centre_lon = Decimal(str(longitude))
+
         vendors = Vendor.objects.filter(
             is_active=True,
             latitude__isnull=False,
             longitude__isnull=False,
+            latitude__gte=centre_lat - lat_delta,
+            latitude__lte=centre_lat + lat_delta,
+            longitude__gte=centre_lon - lon_delta,
+            longitude__lte=centre_lon + lon_delta,
         )
         results = []
         for v in vendors:
@@ -159,7 +183,7 @@ class CreateVehicle(graphene.Mutation):
         distributor_id = graphene.ID(required=True)
         plate_number = graphene.String(required=True)
         cylinder_capacity = graphene.Int(required=True)
-        weight_capacity_kg = graphene.Float(required=True)
+        weight_capacity_kg = graphene.Decimal(required=True)
         make = graphene.String()
         model = graphene.String()
 
@@ -168,7 +192,8 @@ class CreateVehicle(graphene.Mutation):
 
     def mutate(root, info, distributor_id, plate_number,
                cylinder_capacity, weight_capacity_kg, **kwargs):
-        _require_auth(info)
+        user = _require_auth(info)
+        _require_distributor_access(user, distributor_id)
         vehicle = Vehicle(
             distributor_id=distributor_id,
             plate_number=plate_number.upper(),
@@ -200,7 +225,8 @@ class OptimiseRoutes(graphene.Mutation):
 
     @transaction.atomic
     def mutate(root, info, distributor_id, route_date, vehicle_id=None):
-        _require_auth(info)
+        user = _require_auth(info)
+        _require_distributor_access(user, distributor_id)
 
         from distributors.models import Distributor
         distributor = Distributor.objects.get(pk=distributor_id)
@@ -236,13 +262,14 @@ class UpdateRouteStatus(graphene.Mutation):
     ok = graphene.Boolean()
 
     def mutate(root, info, route_id, status):
-        _require_auth(info)
+        user = _require_auth(info)
         valid = dict(DeliveryRoute.STATUS_CHOICES)
         if status not in valid:
             raise ValueError(
                 f"Invalid status: {status}. Must be one of {list(valid)}."
             )
         route = DeliveryRoute.objects.get(pk=route_id)
+        _require_distributor_access(user, route.distributor_id)
         route.status = status
         if status == "completed":
             # Compute actual duration from dispatch to now
@@ -269,13 +296,14 @@ class UpdateStopStatus(graphene.Mutation):
     ok = graphene.Boolean()
 
     def mutate(root, info, stop_id, status, **kwargs):
-        _require_auth(info)
+        user = _require_auth(info)
         valid = dict(RouteStop.STATUS_CHOICES)
         if status not in valid:
             raise ValueError(
                 f"Invalid status: {status}. Must be one of {list(valid)}."
             )
         stop = RouteStop.objects.select_related("route").get(pk=stop_id)
+        _require_distributor_access(user, stop.route.distributor_id)
         stop.status = status
 
         now = timezone.now()

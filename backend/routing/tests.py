@@ -178,6 +178,17 @@ class TestClusterOrders:
         clusters = cluster_orders_by_geography([], vehicle_capacity=100)
         assert clusters == []
 
+    def test_oversized_order_gets_own_cluster(self):
+        """An order exceeding vehicle capacity should get its own cluster."""
+        v = VendorFactory(latitude=Decimal("-1.2674"), longitude=Decimal("36.8118"))
+        order = OrderFactory(vendor=v)
+        brand = BrandFactory()
+        OrderItemFactory(order=order, brand=brand, quantity=300)  # > 200 capacity
+
+        clusters = cluster_orders_by_geography([order], vehicle_capacity=200)
+        assert len(clusters) == 1
+        assert clusters[0] == [order]
+
 
 # =====================================================================
 # Nearest-neighbour ordering tests
@@ -309,7 +320,7 @@ class TestGenerateRoutes:
 @pytest.mark.django_db
 class TestCreateVehicleMutation:
     MUTATION = """
-        mutation($distId: ID!, $plate: String!, $cap: Int!, $weight: Float!) {
+        mutation($distId: ID!, $plate: String!, $cap: Int!, $weight: Decimal!) {
             createVehicle(
                 distributorId: $distId
                 plateNumber: $plate
@@ -331,15 +342,15 @@ class TestCreateVehicleMutation:
         }
     """
 
-    def test_create_vehicle(self, execute_query):
-        dist = DistributorFactory()
+    def test_create_vehicle(self, execute_query, user):
+        dist = DistributorFactory(user=user)
         result = execute_query(
             self.MUTATION,
             variables={
                 "distId": str(dist.pk),
                 "plate": "KCA 123B",
                 "cap": 150,
-                "weight": 2500.0,
+                "weight": "2500.00",
             },
         )
         assert result.errors is None
@@ -348,6 +359,21 @@ class TestCreateVehicleMutation:
         assert data["vehicle"]["plateNumber"] == "KCA 123B"
         assert data["vehicle"]["cylinderCapacity"] == 150
         assert data["vehicle"]["isActive"] is True
+
+    def test_auth_denied_for_other_distributor(self, execute_query, user):
+        # User has no distributor_profile → should be denied
+        dist = DistributorFactory()
+        result = execute_query(
+            self.MUTATION,
+            variables={
+                "distId": str(dist.pk),
+                "plate": "KCA 999Z",
+                "cap": 100,
+                "weight": "2000.00",
+            },
+        )
+        assert result.errors is not None
+        assert "permission" in str(result.errors[0]).lower()
 
 
 @pytest.mark.django_db
@@ -379,8 +405,8 @@ class TestOptimiseRoutesMutation:
         }
     """
 
-    def test_optimise_routes(self, execute_query):
-        dist = DistributorFactory()
+    def test_optimise_routes(self, execute_query, user):
+        dist = DistributorFactory(user=user)
         vehicle = VehicleFactory(distributor=dist, cylinder_capacity=200)
         brand = BrandFactory()
         today = datetime.date.today()
@@ -408,8 +434,8 @@ class TestOptimiseRoutesMutation:
         assert data["result"]["totalStops"] == 2
         assert data["result"]["totalDistanceKm"] > 0
 
-    def test_no_orders_returns_empty(self, execute_query):
-        dist = DistributorFactory()
+    def test_no_orders_returns_empty(self, execute_query, user):
+        dist = DistributorFactory(user=user)
         today = datetime.date.today()
         result = execute_query(
             self.MUTATION,
@@ -435,8 +461,9 @@ class TestUpdateRouteStatusMutation:
         }
     """
 
-    def test_dispatch_route(self, execute_query):
-        route = DeliveryRouteFactory(status="optimised")
+    def test_dispatch_route(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(status="optimised", distributor=dist)
         result = execute_query(
             self.MUTATION,
             variables={"routeId": str(route.pk), "status": "dispatched"},
@@ -445,8 +472,9 @@ class TestUpdateRouteStatusMutation:
         assert result.data["updateRouteStatus"]["ok"] is True
         assert result.data["updateRouteStatus"]["route"]["status"] == "DISPATCHED"
 
-    def test_complete_route(self, execute_query):
-        route = DeliveryRouteFactory(status="in_progress")
+    def test_complete_route(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(status="in_progress", distributor=dist)
         result = execute_query(
             self.MUTATION,
             variables={"routeId": str(route.pk), "status": "completed"},
@@ -456,8 +484,9 @@ class TestUpdateRouteStatusMutation:
         assert route.status == "completed"
         assert route.actual_duration is not None
 
-    def test_invalid_status_rejected(self, execute_query):
-        route = DeliveryRouteFactory()
+    def test_invalid_status_rejected(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(distributor=dist)
         result = execute_query(
             self.MUTATION,
             variables={"routeId": str(route.pk), "status": "invalid_status"},
@@ -484,8 +513,10 @@ class TestUpdateStopStatusMutation:
         }
     """
 
-    def test_arrive_at_stop(self, execute_query):
-        stop = RouteStopFactory()
+    def test_arrive_at_stop(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(distributor=dist)
+        stop = RouteStopFactory(route=route)
         result = execute_query(
             self.MUTATION,
             variables={"stopId": str(stop.pk), "status": "arrived"},
@@ -496,8 +527,10 @@ class TestUpdateStopStatusMutation:
         assert stop.status == "arrived"
         assert stop.actual_arrival is not None
 
-    def test_complete_stop_with_delivery(self, execute_query):
-        stop = RouteStopFactory(status="arrived")
+    def test_complete_stop_with_delivery(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(distributor=dist)
+        stop = RouteStopFactory(status="arrived", route=route)
         delivered = '{"1": {"13kg": 5}}'
         collected = '{"1": {"13kg": 2}}'
         result = execute_query(
@@ -517,8 +550,10 @@ class TestUpdateStopStatusMutation:
         assert stop.cylinders_delivered == {"1": {"13kg": 5}}
         assert stop.notes == "All delivered OK"
 
-    def test_skip_stop(self, execute_query):
-        stop = RouteStopFactory()
+    def test_skip_stop(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(distributor=dist)
+        stop = RouteStopFactory(route=route)
         result = execute_query(
             self.MUTATION,
             variables={"stopId": str(stop.pk), "status": "skipped"},
@@ -527,8 +562,10 @@ class TestUpdateStopStatusMutation:
         stop.refresh_from_db()
         assert stop.status == "skipped"
 
-    def test_invalid_status_rejected(self, execute_query):
-        stop = RouteStopFactory()
+    def test_invalid_status_rejected(self, execute_query, user):
+        dist = DistributorFactory(user=user)
+        route = DeliveryRouteFactory(distributor=dist)
+        stop = RouteStopFactory(route=route)
         result = execute_query(
             self.MUTATION,
             variables={"stopId": str(stop.pk), "status": "bogus"},
