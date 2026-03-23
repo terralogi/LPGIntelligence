@@ -145,6 +145,9 @@ class Query(graphene.ObjectType):
         from vendors.models import Vendor
         from decimal import Decimal
 
+        MAX_RADIUS_KM = 50.0
+        radius_km = min(max(radius_km, 0.1), MAX_RADIUS_KM)
+
         # Coarse bounding-box filter in SQL before Python haversine.
         # 1 degree of latitude ≈ 111 km; longitude varies by cos(lat).
         import math
@@ -199,8 +202,8 @@ class CreateVehicle(graphene.Mutation):
             plate_number=plate_number.upper(),
             cylinder_capacity=cylinder_capacity,
             weight_capacity_kg=weight_capacity_kg,
-            make=kwargs.get("make", ""),
-            model=kwargs.get("model", ""),
+            make=kwargs.get("make") or "",
+            model=kwargs.get("model") or "",
         )
         vehicle.full_clean()
         vehicle.save()
@@ -271,9 +274,10 @@ class UpdateRouteStatus(graphene.Mutation):
         route = DeliveryRoute.objects.get(pk=route_id)
         _require_distributor_access(user, route.distributor_id)
         route.status = status
-        if status == "completed":
-            # Compute actual duration from dispatch to now
-            route.actual_duration = timezone.now() - route.created_at
+        if status == "dispatched":
+            route.dispatched_at = timezone.now()
+        if status == "completed" and route.dispatched_at:
+            route.actual_duration = timezone.now() - route.dispatched_at
         route.save()
         return UpdateRouteStatus(route=route, ok=True)
 

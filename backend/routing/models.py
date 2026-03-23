@@ -105,6 +105,10 @@ class DeliveryRoute(TimestampedModel):
 
     route_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
+    dispatched_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Timestamp when status changed to 'dispatched'.",
+    )
 
     # Metrics (populated after optimisation or after completion)
     total_distance_km = models.DecimalField(

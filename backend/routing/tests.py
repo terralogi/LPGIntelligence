@@ -301,6 +301,40 @@ class TestGenerateRoutes:
         routes = generate_routes_for_date(dist, datetime.date.today())
         assert routes == []
 
+    def test_fallback_to_distributor_active_vehicle(self):
+        """When no vehicle arg, uses distributor's largest active vehicle."""
+        dist = DistributorFactory()
+        VehicleFactory(distributor=dist, cylinder_capacity=200, is_active=True)
+        brand = BrandFactory()
+        today = datetime.date.today()
+
+        v1 = VendorFactory(latitude=Decimal("-1.2674"), longitude=Decimal("36.8118"))
+        o = OrderFactory(
+            vendor=v1, distributor=dist,
+            preferred_delivery_date=today, status="confirmed",
+        )
+        OrderItemFactory(order=o, brand=brand, quantity=5)
+
+        routes = generate_routes_for_date(dist, today)  # no vehicle arg
+        assert len(routes) >= 1
+        assert routes[0].vehicle is not None
+
+    def test_no_vehicle_and_no_active_vehicles_raises(self):
+        """Should raise ValueError when no vehicle arg and no active vehicles."""
+        dist = DistributorFactory()
+        brand = BrandFactory()
+        today = datetime.date.today()
+
+        v1 = VendorFactory(latitude=Decimal("-1.2674"), longitude=Decimal("36.8118"))
+        o = OrderFactory(
+            vendor=v1, distributor=dist,
+            preferred_delivery_date=today, status="confirmed",
+        )
+        OrderItemFactory(order=o, brand=brand, quantity=5)
+
+        with pytest.raises(ValueError, match="No vehicle provided"):
+            generate_routes_for_date(dist, today)
+
     def test_already_routed_orders_excluded(self):
         """Orders that already have a route stop should not be re-routed."""
         dist, vehicle, orders, today = self._setup()
@@ -374,6 +408,36 @@ class TestCreateVehicleMutation:
         )
         assert result.errors is not None
         assert "permission" in str(result.errors[0]).lower()
+
+    def test_create_vehicle_with_null_make_model(self, execute_query, user):
+        """Explicit null for make/model should not cause full_clean failure."""
+        dist = DistributorFactory(user=user)
+        result = execute_query(
+            """
+            mutation($distId: ID!, $plate: String!, $cap: Int!, $weight: Decimal!) {
+                createVehicle(
+                    distributorId: $distId
+                    plateNumber: $plate
+                    cylinderCapacity: $cap
+                    weightCapacityKg: $weight
+                ) {
+                    ok
+                    vehicle { make model }
+                }
+            }
+            """,
+            variables={
+                "distId": str(dist.pk),
+                "plate": "KCB 001A",
+                "cap": 100,
+                "weight": "2000.00",
+            },
+        )
+        assert result.errors is None
+        data = result.data["createVehicle"]
+        assert data["ok"] is True
+        assert data["vehicle"]["make"] == ""
+        assert data["vehicle"]["model"] == ""
 
 
 @pytest.mark.django_db
@@ -471,10 +535,20 @@ class TestUpdateRouteStatusMutation:
         assert result.errors is None
         assert result.data["updateRouteStatus"]["ok"] is True
         assert result.data["updateRouteStatus"]["route"]["status"] == "DISPATCHED"
+        route.refresh_from_db()
+        assert route.dispatched_at is not None
 
     def test_complete_route(self, execute_query, user):
         dist = DistributorFactory(user=user)
-        route = DeliveryRouteFactory(status="in_progress", distributor=dist)
+        route = DeliveryRouteFactory(status="optimised", distributor=dist)
+        # First dispatch so dispatched_at is set
+        execute_query(
+            self.MUTATION,
+            variables={"routeId": str(route.pk), "status": "dispatched"},
+        )
+        route.refresh_from_db()
+        assert route.dispatched_at is not None
+        # Now complete
         result = execute_query(
             self.MUTATION,
             variables={"routeId": str(route.pk), "status": "completed"},
@@ -692,3 +766,26 @@ class TestRoutingQueries:
         assert result.errors is None
         # Only Nairobi vendors within 10km
         assert len(result.data["nearbyVendors"]) == 2
+
+    def test_nearby_vendors_radius_clamped(self, execute_query):
+        """Radius exceeding 50 km should be clamped to 50 km."""
+        VendorFactory(
+            latitude=Decimal("-1.2674"), longitude=Decimal("36.8118"),
+        )
+        # Vendor ~480 km away (Mombasa) — beyond the 50 km max
+        VendorFactory(
+            latitude=Decimal("-4.0435"), longitude=Decimal("39.6682"),
+        )
+
+        result = execute_query(
+            """
+            query {
+                nearbyVendors(latitude: -1.28, longitude: 36.82, radiusKm: 9999.0) {
+                    businessName
+                }
+            }
+            """,
+        )
+        assert result.errors is None
+        # Mombasa vendor is ~480 km away, clamped radius is 50 km → excluded
+        assert len(result.data["nearbyVendors"]) == 1

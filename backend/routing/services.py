@@ -51,6 +51,12 @@ def cluster_orders_by_geography(orders, vehicle_capacity):
         2.  Sort orders by latitude (rough north→south sweep).
         3.  Greedily assign each order to the nearest open cluster
             that still has capacity; if none, start a new cluster.
+
+    Note:
+        If a single order exceeds *vehicle_capacity*, it is placed in
+        its own over-capacity cluster and a warning is logged.  The
+        caller is responsible for handling these outlier clusters
+        (e.g. splitting the order or assigning a larger vehicle).
     """
     # Filter orders with valid vendor GPS
     geolocated = [
@@ -171,8 +177,8 @@ def generate_routes_for_date(distributor, route_date, vehicle=None):
     Steps
     -----
     1.  Fetch confirmed, unrouted orders for the distributor on that date.
-    2.  Determine vehicle capacity (from the vehicle arg or distributor's
-        warehouse_capacity as a fallback).
+    2.  Determine vehicle capacity (from the vehicle arg, or the
+        distributor's first active vehicle as a fallback).
     3.  Cluster orders geographically so each cluster fits one truck.
     4.  For each cluster, create a DeliveryRoute + RouteStops in
         nearest-neighbour order.
@@ -198,7 +204,20 @@ def generate_routes_for_date(distributor, route_date, vehicle=None):
     if not order_list:
         return []
 
-    capacity = vehicle.cylinder_capacity if vehicle else distributor.warehouse_capacity
+    capacity = vehicle.cylinder_capacity if vehicle else None
+    if capacity is None:
+        default_vehicle = (
+            distributor.vehicles.filter(is_active=True)
+            .order_by("-cylinder_capacity")
+            .first()
+        )
+        if default_vehicle is None:
+            raise ValueError(
+                "No vehicle provided and the distributor has no active vehicles. "
+                "Please register a vehicle first."
+            )
+        capacity = default_vehicle.cylinder_capacity
+        vehicle = default_vehicle
     clusters = cluster_orders_by_geography(order_list, capacity)
     if not clusters:
         return []
