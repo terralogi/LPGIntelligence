@@ -202,3 +202,37 @@ class CylinderSafetyInspectionFactory(DjangoModelFactory):
     inspector_name = "Inspector Test"
     inspected_by = factory.SubFactory(UserFactory)
     result = "pass"
+
+
+# ── Routing ───────────────────────────────────────────────────────
+
+
+class VehicleFactory(DjangoModelFactory):
+    class Meta:
+        model = "routing.Vehicle"
+
+    distributor = factory.SubFactory(DistributorFactory)
+    plate_number = factory.Sequence(lambda n: f"KBZ {n:03d}A")
+    make = "Isuzu"
+    model = "NQR"
+    cylinder_capacity = 200
+    weight_capacity_kg = 3000
+
+
+class DeliveryRouteFactory(DjangoModelFactory):
+    class Meta:
+        model = "routing.DeliveryRoute"
+
+    distributor = factory.SubFactory(DistributorFactory)
+    vehicle = factory.SubFactory(VehicleFactory)
+    route_date = factory.LazyFunction(lambda: __import__("datetime").date.today())
+    status = "draft"
+
+
+class RouteStopFactory(DjangoModelFactory):
+    class Meta:
+        model = "routing.RouteStop"
+
+    route = factory.SubFactory(DeliveryRouteFactory)
+    vendor = factory.SubFactory(VendorFactory)
+    stop_order = factory.Sequence(lambda n: n + 1)
