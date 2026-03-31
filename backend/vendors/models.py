@@ -28,11 +28,15 @@ class Vendor(TimestampedModel):
 
     # Business identity
     business_name = models.CharField(max_length=200)
-    registration_number = models.CharField(max_length=50, unique=True)
-    shop_type = models.CharField(max_length=50, choices=SHOP_TYPES, default="standalone")
+    registration_number = models.CharField(
+        max_length=50, unique=True, blank=True, null=True
+    )
+    shop_type = models.CharField(
+        max_length=50, choices=SHOP_TYPES, default="standalone"
+    )
 
     # Contact
-    owner_name = models.CharField(max_length=100)
+    owner_name = models.CharField(max_length=100, blank=True, default="")
     email = models.EmailField(blank=True)
     phone_number = models.CharField(max_length=15, validators=[phone_validator])
     mpesa_number = models.CharField(
@@ -43,9 +47,9 @@ class Vendor(TimestampedModel):
     )
 
     # Location
-    physical_address = models.TextField()
-    city = models.CharField(max_length=50)
-    county = models.CharField(max_length=50)
+    physical_address = models.TextField(blank=True, default="")
+    city = models.CharField(max_length=50, blank=True, default="")
+    county = models.CharField(max_length=50, blank=True, default="")
     latitude = models.DecimalField(
         max_digits=10, decimal_places=7, null=True, blank=True
     )
@@ -58,7 +62,9 @@ class Vendor(TimestampedModel):
         max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
     outstanding_balance_kes = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0,
+        max_digits=10,
+        decimal_places=2,
+        default=0,
         help_text="Positive = vendor owes money",
     )
 

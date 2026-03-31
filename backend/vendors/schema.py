@@ -41,16 +41,16 @@ class RegisterVendor(graphene.Mutation):
     class Arguments:
         username = graphene.String(required=True)
         password = graphene.String(required=True)
-        email = graphene.String()
         business_name = graphene.String(required=True)
-        registration_number = graphene.String(required=True)
-        shop_type = graphene.String()
-        owner_name = graphene.String(required=True)
         phone_number = graphene.String(required=True)
+        email = graphene.String()
+        registration_number = graphene.String()
+        shop_type = graphene.String()
+        owner_name = graphene.String()
         mpesa_number = graphene.String()
-        physical_address = graphene.String(required=True)
-        city = graphene.String(required=True)
-        county = graphene.String(required=True)
+        physical_address = graphene.String()
+        city = graphene.String()
+        county = graphene.String()
         latitude = graphene.Decimal()
         longitude = graphene.Decimal()
 
@@ -60,7 +60,9 @@ class RegisterVendor(graphene.Mutation):
     @transaction.atomic
     def mutate(root, info, username, password, **kwargs):
         email = kwargs.pop("email", "")
-        user = User.objects.create_user(username=username, password=password, email=email)
+        user = User.objects.create_user(
+            username=username, password=password, email=email
+        )
         vendor = Vendor(user=user, email=email, **kwargs)
         vendor.full_clean()
         vendor.save()

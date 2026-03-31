@@ -1,17 +1,19 @@
 """
-GraphQL DataLoaders — batch + cache DB lookups within a single request.
+GraphQL DataLoaders — cached DB lookups within a single request.
 
 Attach a fresh DataLoaderRegistry to every GraphQL request context
 so loaders are request-scoped (no stale cache across requests).
 
 Usage in schema resolvers:
     brand = info.context.loaders.brand.load(brand_id)
+
+NOTE: These are synchronous, request-scoped caches.  The promise-based
+DataLoader was replaced because Promise.__await__ caused graphql-core
+to switch to its async execution path, which graphene-django cannot
+handle (AttributeError: 'coroutine' object has no attribute 'errors').
 """
 
 from collections import defaultdict
-
-from promise import Promise
-from promise.dataloader import DataLoader
 
 from brands.models import Brand
 from plants.models import FillingPlant
@@ -19,21 +21,55 @@ from distributors.models import Distributor
 from vendors.models import Vendor
 
 
-# ── Generic FK loader ──────────────────────────────────────────────
+# ── Synchronous loader base ───────────────────────────────────────
+
+
+class SyncLoader:
+    """
+    Simple synchronous loader with per-request caching.
+    Subclasses implement ``fetch(key)`` to return a single result.
+    """
+
+    def __init__(self):
+        self._cache = {}
+
+    def load(self, key):
+        if key not in self._cache:
+            self._cache[key] = self.fetch(key)
+        return self._cache[key]
+
+    def fetch(self, key):
+        raise NotImplementedError
+
+
+class SyncModelLoader(SyncLoader):
+    """Load a single model instance by PK with caching."""
+
+    model = None
+
+    def fetch(self, key):
+        try:
+            return self.model.objects.get(pk=key)
+        except self.model.DoesNotExist:
+            return None
+
+
+class SyncRelatedLoader(SyncLoader):
+    """Load a list of related objects by parent FK with caching."""
+
+    def fetch(self, key):
+        raise NotImplementedError
+
+
+# ── Generic FK loaders ────────────────────────────────────────────
 
 
 def _make_model_loader(model_class):
-    """
-    Factory that returns a DataLoader subclass for any Django model.
-    Batches all `.load(pk)` calls in the same tick into one SQL query.
-    """
-
-    class ModelLoader(DataLoader):
-        def batch_load_fn(self, keys):
-            qs = model_class.objects.in_bulk(list(keys))
-            return Promise.resolve([qs.get(k) for k in keys])
-
-    return ModelLoader
+    return type(
+        f"{model_class.__name__}Loader",
+        (SyncModelLoader,),
+        {"model": model_class},
+    )
 
 
 BrandLoader = _make_model_loader(Brand)
@@ -42,103 +78,70 @@ DistributorLoader = _make_model_loader(Distributor)
 VendorLoader = _make_model_loader(Vendor)
 
 
-# ── Reverse-FK / related-set loaders ──────────────────────────────
+# ── Reverse-FK / related-set loaders ─────────────────────────────
 
 
-class BrandPricesLoader(DataLoader):
-    """Batch-load BrandPrice rows for a list of brand PKs."""
+class BrandPricesLoader(SyncRelatedLoader):
+    """Load BrandPrice rows for a brand PK."""
 
-    def batch_load_fn(self, brand_ids):
+    def fetch(self, brand_id):
         from brands.models import BrandPrice
 
-        prices = BrandPrice.objects.filter(brand_id__in=brand_ids)
-        grouped = defaultdict(list)
-        for p in prices:
-            grouped[p.brand_id].append(p)
-        return Promise.resolve([grouped.get(bid, []) for bid in brand_ids])
+        return list(BrandPrice.objects.filter(brand_id=brand_id))
 
 
-class PlantCapacitiesLoader(DataLoader):
-    """Batch-load PlantCapacity rows for a list of plant PKs."""
+class PlantCapacitiesLoader(SyncRelatedLoader):
+    """Load PlantCapacity rows for a plant PK."""
 
-    def batch_load_fn(self, plant_ids):
+    def fetch(self, plant_id):
         from plants.models import PlantCapacity
 
-        caps = PlantCapacity.objects.filter(plant_id__in=plant_ids)
-        grouped = defaultdict(list)
-        for c in caps:
-            grouped[c.plant_id].append(c)
-        return Promise.resolve([grouped.get(pid, []) for pid in plant_ids])
+        return list(PlantCapacity.objects.filter(plant_id=plant_id))
 
 
-class OrderItemsLoader(DataLoader):
-    """Batch-load OrderItem rows for a list of order PKs."""
+class OrderItemsLoader(SyncRelatedLoader):
+    """Load OrderItem rows for an order PK."""
 
-    def batch_load_fn(self, order_ids):
+    def fetch(self, order_id):
         from orders.models import OrderItem
 
-        items = OrderItem.objects.filter(order_id__in=order_ids)
-        grouped = defaultdict(list)
-        for item in items:
-            grouped[item.order_id].append(item)
-        return Promise.resolve([grouped.get(oid, []) for oid in order_ids])
+        return list(OrderItem.objects.filter(order_id=order_id))
 
 
-class InventoryLoader(DataLoader):
+class InventoryLoader(SyncRelatedLoader):
     """
-    Batch-load CylinderInventory rows for a list of
-    (holder_type, holder_pk) tuples.
-
+    Load CylinderInventory rows for a (holder_type, holder_pk) tuple.
     holder_type is one of 'plant', 'distributor', 'vendor'.
     """
 
-    def batch_load_fn(self, keys):
+    def fetch(self, key):
         from cylinders.models import CylinderInventory
 
-        # Group keys by holder type for minimal queries
-        by_type = defaultdict(list)
-        for holder_type, pk in keys:
-            by_type[holder_type].append(pk)
-
-        results = {}
-        for holder_type, pks in by_type.items():
-            filt = {f"{holder_type}_id__in": pks}
-            rows = CylinderInventory.objects.filter(**filt)
-            grouped = defaultdict(list)
-            for row in rows:
-                grouped[getattr(row, f"{holder_type}_id")].append(row)
-            for pk in pks:
-                results[(holder_type, pk)] = grouped.get(pk, [])
-
-        return Promise.resolve([results.get(k, []) for k in keys])
+        holder_type, pk = key
+        filt = {f"{holder_type}_id": pk}
+        return list(CylinderInventory.objects.filter(**filt))
 
 
-class TransferItemsLoader(DataLoader):
-    """Batch-load InventoryTransferItem rows for a list of transfer PKs."""
+class TransferItemsLoader(SyncRelatedLoader):
+    """Load InventoryTransferItem rows for a transfer PK."""
 
-    def batch_load_fn(self, transfer_ids):
+    def fetch(self, transfer_id):
         from cylinders.models import InventoryTransferItem
 
-        items = InventoryTransferItem.objects.filter(transfer_id__in=transfer_ids)
-        grouped = defaultdict(list)
-        for item in items:
-            grouped[item.transfer_id].append(item)
-        return Promise.resolve([grouped.get(tid, []) for tid in transfer_ids])
+        return list(InventoryTransferItem.objects.filter(transfer_id=transfer_id))
 
 
-class CylinderInspectionsLoader(DataLoader):
-    """Batch-load CylinderSafetyInspection rows for a list of cylinder PKs."""
+class CylinderInspectionsLoader(SyncRelatedLoader):
+    """Load CylinderSafetyInspection rows for a cylinder PK."""
 
-    def batch_load_fn(self, cylinder_ids):
+    def fetch(self, cylinder_id):
         from cylinders.models import CylinderSafetyInspection
 
-        inspections = CylinderSafetyInspection.objects.filter(
-            cylinder_id__in=cylinder_ids
-        ).order_by("-inspected_at")
-        grouped = defaultdict(list)
-        for insp in inspections:
-            grouped[insp.cylinder_id].append(insp)
-        return Promise.resolve([grouped.get(cid, []) for cid in cylinder_ids])
+        return list(
+            CylinderSafetyInspection.objects.filter(cylinder_id=cylinder_id).order_by(
+                "-inspected_at"
+            )
+        )
 
 
 # ── Registry (one per request) ────────────────────────────────────
