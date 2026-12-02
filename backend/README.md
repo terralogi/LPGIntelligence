@@ -33,9 +33,8 @@ This backend follows **Clean Architecture** with a **Modular Monolith** approach
 - **Backend Framework**: Django 4.2+
 - **GraphQL**: Graphene-Django (Python)
 - **Architecture**: Modular Monolith (can migrate to microservices later)
-- **Database**: PostgreSQL 14+
-- **Cache/Queue**: Redis 6+
-- **Background Tasks**: Celery
+- **Database**: Supabase Postgres (primary; `DATABASE_URL`, pooled port 6543)
+- **Background Tasks**: Supabase pg_cron + Edge Functions (no Celery/Redis)
 - **Payments**: M-Pesa API Integration
 
 ## 📁 Project Structure
@@ -75,8 +74,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed documentation.
 
 ### Prerequisites
 
-- PostgreSQL 14+
-- Redis 6+
+- Python 3.12+
+- A Supabase project (primary database) — or Docker for the local Postgres fallback
 
 ### Installation
 
@@ -88,9 +87,9 @@ source venv/bin/activate
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Set up database
+# 3. Set up database — paste your Supabase pooled connection string
 cp .env.example .env
-# Edit .env with your config
+# Edit .env: set DATABASE_URL (Dashboard → Project Settings → Database)
 
 # 4. Run migrations
 python manage.py migrate
@@ -251,15 +250,8 @@ SECRET_KEY=your-secret-key
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
 
-# Database
-DB_NAME=lpgdel
-DB_USER=postgres
-DB_PASSWORD=your-password
-DB_HOST=localhost
-DB_PORT=5432
-
-# Redis
-REDIS_URL=redis://localhost:6379/0
+# Database — Supabase Postgres (primary)
+DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
 
 # M-Pesa (for payments service)
 MPESA_CONSUMER_KEY=your-key

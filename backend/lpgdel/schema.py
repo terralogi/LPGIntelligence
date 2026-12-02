@@ -4,6 +4,10 @@ from django.contrib.auth import get_user_model
 from graphene_django import DjangoObjectType
 
 from brands.schema import Query as BrandsQuery, Mutation as BrandsMutation
+from notifications.schema import (
+    Query as NotificationsQuery,
+    Mutation as NotificationsMutation,
+)
 from plants.schema import Query as PlantsQuery, Mutation as PlantsMutation
 from distributors.schema import Query as DistributorsQuery, Mutation as DistributorsMutation
 from vendors.schema import Query as VendorsQuery, Mutation as VendorsMutation
@@ -23,6 +27,7 @@ class UserType(DjangoObjectType):
 
 class Query(
     BrandsQuery,
+    NotificationsQuery,
     PlantsQuery,
     DistributorsQuery,
     VendorsQuery,
@@ -43,6 +48,7 @@ class Query(
 
 class Mutation(
     BrandsMutation,
+    NotificationsMutation,
     PlantsMutation,
     DistributorsMutation,
     VendorsMutation,

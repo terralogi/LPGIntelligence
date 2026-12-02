@@ -9,6 +9,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+import dj_database_url
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -47,6 +48,7 @@ THIRD_PARTY_APPS = [
 
 PROJECT_APPS = [
     "core.apps.CoreConfig",
+    "notifications.apps.NotificationsConfig",
     "brands.apps.BrandsConfig",
     "plants.apps.PlantsConfig",
     "distributors.apps.DistributorsConfig",
@@ -91,23 +93,38 @@ TEMPLATES = [
 WSGI_APPLICATION = "lpgdel.wsgi.application"
 
 # Database Configuration
-# PostgreSQL for production, SQLite for development
-DATABASES = {
-    "default": {
-        "ENGINE": config("DB_ENGINE", default="django.db.backends.sqlite3"),
-        "NAME": config("DB_NAME", default=BASE_DIR / "db.sqlite3"),
-        "USER": config("DB_USER", default=""),
-        "PASSWORD": config("DB_PASSWORD", default=""),
-        "HOST": config("DB_HOST", default=""),
-        "PORT": config("DB_PORT", default=""),
-        "OPTIONS": {},  # Add 'sslmode': 'require' for production PostgreSQL
-    }
-}
+# Primary: Supabase Postgres via DATABASE_URL, e.g.
+#   postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
+# (port 6543 = Supavisor pooled, 5432 = direct). Falls back to discrete
+# DB_* vars (local Postgres) and finally local SQLite for zero-config dev.
+DATABASES = {}
+_SUPABASE_DB_URL = config("DATABASE_URL", default="")
 
-# Redis Configuration
-REDIS_URL = config("REDIS_URL", default="redis://localhost:6379/1")
+if _SUPABASE_DB_URL:
+    # SSL is negotiated from the URL itself (?sslmode=require on Supabase
+    # hosted/pooled URLs). Local `supabase start` URLs have no sslmode → plain.
+    DATABASES = {
+        "default": dj_database_url.parse(
+            _SUPABASE_DB_URL,
+            conn_max_age=600,
+        )
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": config("DB_ENGINE", default="django.db.backends.sqlite3"),
+            "NAME": config("DB_NAME", default=BASE_DIR / "db.sqlite3"),
+            "USER": config("DB_USER", default=""),
+            "PASSWORD": config("DB_PASSWORD", default=""),
+            "HOST": config("DB_HOST", default=""),
+            "PORT": config("DB_PORT", default=""),
+            "OPTIONS": {},
+        }
+    }
 
 # Cache Configuration
+# Local-memory cache is sufficient: no Redis/Celery in this architecture.
+# (Background work moved to Supabase: pg_cron / Edge Functions / webhooks.)
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -180,14 +197,8 @@ GRAPHQL_JWT = {
     ),
 }
 
-# Celery Configuration (Background Tasks)
-CELERY_BROKER_URL = config("CELERY_BROKER_URL", default=REDIS_URL)
-CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default=REDIS_URL)
-CELERY_ACCEPT_CONTENT = ["json"]
-CELERY_TASK_SERIALIZER = "json"
-CELERY_RESULT_SERIALIZER = "json"
-CELERY_TIMEZONE = TIME_ZONE
-CELERY_ENABLE_UTC = True
+# Background tasks: none in-process. Supabase provides pg_cron (scheduled SQL),
+# Edge Functions (webhooks/queue workers) and Realtime for event fan-out.
 
 # CORS Configuration (for frontend/mobile apps)
 CORS_ALLOWED_ORIGINS = config(

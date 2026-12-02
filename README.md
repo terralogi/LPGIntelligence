@@ -124,17 +124,18 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 │  brands/ │ cylinders/ │ orders/ │ payments/ │ vendors/ │ distributors/│
 │  (module)│  (module)  │(module) │  (module) │ (module) │   (module)   │
 ├───────────────────────────────────────────────────────────────────────┤
-│             Celery Worker + Redis Queue                               │
-├─────────────────────────────────┬─────────────────────────────────────┤
-│        PostgreSQL Database      │         Redis Cache                 │
-└─────────────────────────────────┴─────────────────────────────────────┘
+│  Supabase jobs: pg_cron + Edge Functions (no in-process workers)      │
+├───────────────────────────────────────────────────────────────────────┤
+│              Supabase Postgres (primary database)                     │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
 ### MVP Technology Stack
 - **Backend**: Django + Graphene-Django (Modular Monolith with unified GraphQL schema)
 - **GraphQL**: Single endpoint — all domain schemas composed in `lpgdel/schema.py`
 - **Modules**: brands, cylinders, orders, payments, vendors, distributors, plants
-- **Database**: PostgreSQL (shared) + Redis (cache/sessions)
+- **Database**: Supabase Postgres (primary; pooled connection via `DATABASE_URL`)
+- **Background jobs**: Supabase pg_cron + Edge Functions (Celery/Redis removed)
 - **Frontend**: Next.js (web dashboard), React Native (mobile apps)
 - **Mobile Apps**: React Native for Vendor app & Distributor app
 - **Deployment**: Docker Compose (single server)
@@ -181,10 +182,9 @@ LPGDel is the central coordination platform for LPG distribution across East Afr
 ```bash
 # Required software
 Python >= 3.9 (for Django GraphQL services)
-Node.js >= 18 (for Apollo Gateway only)
-PostgreSQL >= 12
-Redis >= 6
+Node.js >= 18 (for web dashboard)
 Docker & Docker Compose
+# No local Postgres/Redis required — Supabase is the primary database.
 ```
 
 ### Quick Start
@@ -226,9 +226,8 @@ cd ../distributor_app && npm start # Distributor mobile app
 
 ### MVP Environment Configuration
 ```env
-# Database
-DATABASE_URL=postgresql://user:pass@localhost:5432/lpgdel
-REDIS_URL=redis://localhost:6379/0
+# Database — Supabase Postgres (pooled, port 6543)
+DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
 
 # GraphQL Federation
 APOLLO_GATEWAY_PORT=4000
@@ -256,66 +255,12 @@ ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 
 ### Simple Docker Deployment
 ```yaml
-# docker-compose.yml (MVP GraphQL Federation)
-version: '3.8'
-services:
-  gateway:
-    build: ./gateway
-    ports:
-      - "4000:4000"
-    environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/lpgdel
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      - db
-      - redis
-      - brands-service
-      - cylinders-service
-      - orders-service
-      - payments-service
-  
-  brands-service:
-    build: ./services/brands
-    environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/lpgdel
-      - PORT=4001
-  
-  cylinders-service:
-    build: ./services/cylinders
-    environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/lpgdel
-      - PORT=4002
-  
-  orders-service:
-    build: ./services/orders
-    environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/lpgdel
-      - PORT=4003
-  
-  payments-service:
-    build: ./services/payments
-    environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/lpgdel
-      - MPESA_CONSUMER_KEY=${MPESA_CONSUMER_KEY}
-      - PORT=4004
-  
-  db:
-    image: postgres:14
-    environment:
-      POSTGRES_DB: lpgdel
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-  
-  redis:
-    image: redis:7-alpine
-    volumes:
-      - redis_data:/data
-
-volumes:
-  postgres_data:
-  redis_data:
+# docker-compose.yml (see live file at repo root — Supabase-first)
+# services:
+#   web:        Django + GraphQL (DATABASE_URL → Supabase Postgres, port 6543 pooled)
+#   db:         local Postgres fallback for offline dev (unused when DATABASE_URL is set)
+#   frontend:   Next.js dashboard
+# (No redis / celery — background work moved to Supabase pg_cron + Edge Functions.)
 ```
 
 ## 🔄 MVP Roadmap
