@@ -1,0 +1,19 @@
+{
+  "Body": {
+    "stkCallback": {
+      "MerchantRequestID": "test-mrch-1",
+      "CheckoutRequestID": "ws_CO_test123",
+      "ResultCode": 0,
+      "ResultDesc": "The service request is processed successfully.",
+      "CallbackMetadata": {
+        "Item": [
+          { "Name": "Amount", "Value": 3200 },
+          { "Name": "MpesaReceiptNumber", "Value": "QHX7TEST12" },
+          { "Name": "TransactionDate", "Value": 20261125103000 },
+          { "Name": "PhoneNumber", "Value": 254712345678 },
+          { "Name": "AccountReference", "Value": "ORD-TEST123" }
+        ]
+      }
+    }
+  }
+}

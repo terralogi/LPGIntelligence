@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* LPGINTELLIGENCE UX foundation:
+   - Inter for every weight (loaded via next/font)
+   - 8px spacing grid, 44px minimum touch targets
+   - visible focus rings, 16px inputs to stop iOS zoom
+   - tabular numbers for KES and counts
+*/
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: #f5f7fa;
+  @apply text-slate-800 antialiased;
+  font-feature-settings: 'tnum' 1;
+}
+
+::selection {
+  background: #b3c9e3;
+  color: #0f243f;
+}
+
+:focus-visible {
+  outline: 2px solid #1b4578;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+input,
+select,
+textarea,
+button {
+  font-size: 16px;
+}
+@media (min-width: 640px) {
+  input,
+  select,
+  textarea,
+  button {
+    font-size: 14px;
+  }
+}
+
+/* Hide scrollbars on horizontal mobile filter rails while keeping scroll. */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle map grid used by fleet/cylinder tracking mock maps. */
+.map-grid {
+  background-color: #eef3f9;
+  background-image:
+    linear-gradient(rgba(27, 69, 120, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 69, 120, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}

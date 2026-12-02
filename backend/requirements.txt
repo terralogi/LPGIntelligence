@@ -10,9 +10,7 @@ django-extensions>=3.2
 
 # Production
 psycopg2-binary>=2.9
-celery>=5.3
-redis>=5.0
-django-redis>=5.4
+dj-database-url>=2.1
 gunicorn>=22.0
 
 # Dev / Test

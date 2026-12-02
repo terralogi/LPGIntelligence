@@ -6,8 +6,8 @@
 - [x] Create Django project structure with proper settings
 - [x] Set up four Django apps: brands, cylinders, orders, payments
 - [x] Configure PostgreSQL database with proper settings
-- [x] Set up Redis for caching and sessions
-- [x] Configure Celery for background tasks
+- [x] Configure Supabase Postgres as primary database (`DATABASE_URL`)
+- [x] Remove Redis/Celery — background work moves to Supabase (pg_cron, Edge Functions)
 - [x] Set up unified GraphQL schema configuration
 - [ ] Set up base Docker configuration for development
 
@@ -70,14 +70,13 @@
 - **No Federation**: Simplified approach with unified schema combining all services
 - **DataLoader Pattern**: Batch loading to solve N+1 query problems
 - **Service Separation**: Clear boundaries between brands, cylinders, orders, payments
-- **Performance First**: Redis caching and proper database indexing from start
+- **Performance First**: Supabase Pooler (port 6543) + proper database indexing from start
 
 ### Key Technologies
 - **Django 4.2+**: Web framework with excellent ORM
 - **graphene-django**: GraphQL integration for Django
-- **PostgreSQL 14+**: Primary database with JSON field support
-- **Redis 7+**: Caching and Celery message broker
-- **Celery**: Background task processing
+- **Supabase Postgres**: Primary database (pooled `DATABASE_URL`, SSL required)
+- **Supabase jobs**: pg_cron + Edge Functions replace Celery/Redis
 - **pytest**: Testing framework with GraphQL test utilities
 
 ### Risk Mitigation
