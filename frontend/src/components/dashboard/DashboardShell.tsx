@@ -1,52 +1,66 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import {
   Bell,
   Building2,
   ChevronDown,
-  Factory,
   Flame,
-  Home,
-  LayoutDashboard,
+  LogOut,
   Menu,
-  Navigation,
   Search,
-  Settings,
-  ShieldCheck,
-  Smartphone,
-  Tag,
-  Truck,
+  ShieldAlert,
   X,
 } from 'lucide-react';
+import { clearDemoUser } from '@/lib/demo-cookie';
+import {
+  roleFromPathname,
+  type DemoUser,
+  type Workspace,
+} from '@/lib/workspaces';
 import { cn } from '@/lib/cn';
 
-const WORKSPACES = [
-  { href: '/dashboard/brand-manager', label: 'Brand Manager', icon: Tag },
-  { href: '/dashboard/distributor-manager', label: 'Distributor Manager', icon: Truck },
-  { href: '/dashboard/plant-operator', label: 'Plant Operator', icon: Factory },
-  { href: '/dashboard/epra-regulator', label: 'EPRA Regulator', icon: ShieldCheck },
-  { href: '/dashboard/admin', label: 'Admin Panel', icon: Settings },
-];
-
-const PLATFORMS = [
-  { href: '/vendor/home', label: 'Vendor app', icon: Smartphone },
-  { href: '/distributor/routes', label: 'Driver app', icon: Navigation },
-  { href: '/', label: 'Platform selector', icon: Home },
-];
-
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  user,
+  workspaces,
+  children,
+}: {
+  user: DemoUser;
+  workspaces: Workspace[];
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const current =
-    [...WORKSPACES, ...PLATFORMS].find((item) => pathname.startsWith(item.href))?.label ??
-    'Dashboard';
+
+  const activeRole = roleFromPathname(pathname);
+  const activeWorkspace = workspaces.find((item) => item.id === activeRole) ?? null;
+  const [activeNav, setActiveNav] = useState('Overview');
+
+  useEffect(() => {
+    setActiveNav(activeWorkspace?.nav[0]?.label ?? 'Overview');
+  }, [activeWorkspace?.id]);
+
+  function switchUser() {
+    clearDemoUser();
+    window.location.assign('/dashboard');
+  }
+
+  if (!activeWorkspace) {
+    return (
+      <AccessDenied
+        user={user}
+        workspaces={workspaces}
+        onSwitchUser={switchUser}
+      />
+    );
+  }
 
   const nav = (
     <>
-      <Link href="/dashboard/brand-manager" className="flex items-center gap-2.5 px-2 py-1">
+      <Link href={activeWorkspace.landing} className="flex items-center gap-2.5 px-2 py-1">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary-600 text-white">
           <Flame className="h-5 w-5" aria-hidden />
         </span>
@@ -56,52 +70,65 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </span>
       </Link>
 
-      <nav aria-label="Workspaces" className="mt-4 flex flex-col gap-0.5">
-        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          Workspaces · preview switcher
+      <div className="mt-3 rounded-lg bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Your workspace
         </p>
-        {WORKSPACES.map((item) => {
-          const active = pathname.startsWith(item.href);
+        <p className="mt-0.5 text-sm font-semibold text-slate-900">{activeWorkspace.title}</p>
+        <p className="text-[11px] text-slate-500">{activeWorkspace.organization}</p>
+        <span className="mt-1.5 inline-flex rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-300">
+          {activeWorkspace.scope}
+        </span>
+      </div>
+
+      <nav aria-label="Workspace navigation" className="mt-3 flex flex-col gap-0.5">
+        {activeWorkspace.nav.map((item) => {
+          const active = activeNav === item.label;
           return (
             <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setOpen(false)}
+              key={item.slug}
+              href={`${activeWorkspace.landing}#${item.slug}`}
+              onClick={() => {
+                setActiveNav(item.label);
+                setOpen(false);
+              }}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                'flex min-h-[40px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors',
                 active
                   ? 'bg-primary-50 text-primary-800 ring-1 ring-inset ring-primary-200'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
-              <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  active ? 'bg-primary-600' : 'bg-slate-300',
+                )}
+                aria-hidden
+              />
               {item.label}
             </Link>
           );
         })}
       </nav>
 
-      <nav aria-label="Platforms" className="mt-4 flex flex-col gap-0.5">
-        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          Platforms
-        </p>
-        {PLATFORMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setOpen(false)}
-            className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-          >
-            <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="mt-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-500 ring-1 ring-inset ring-slate-200">
-        <p className="font-semibold text-slate-700">EPRA reporting window</p>
-        <p className="mt-0.5">November returns submitted. Next due 5 Jan 2027.</p>
+      <div className="mt-auto space-y-1">
+        <Link
+          href="/platforms"
+          className="flex min-h-[40px] items-center gap-2 rounded-lg px-3 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        >
+          <Building2 className="h-4 w-4" aria-hidden />
+          All platforms
+        </Link>
+        <button
+          type="button"
+          onClick={switchUser}
+          className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-3 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        >
+          <LogOut className="h-4 w-4" aria-hidden />
+          Switch demo user
+        </button>
       </div>
     </>
   );
@@ -116,7 +143,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </a>
 
       <div className="mx-auto flex min-h-screen max-w-[1500px]">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-3 overflow-y-auto border-r border-slate-200 bg-white px-3 py-5 lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-3 overflow-y-auto border-r border-slate-300 bg-white px-3 py-5 lg:flex">
           {nav}
         </aside>
 
@@ -142,7 +169,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+          <header className="sticky top-0 z-30 border-b border-slate-300 bg-white/90 backdrop-blur">
             <div className="flex min-h-[64px] items-center gap-2 px-4 sm:px-6">
               <button
                 type="button"
@@ -154,7 +181,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </button>
               <div className="hidden min-w-0 sm:block">
                 <p className="text-[11px] text-slate-400">Workspace</p>
-                <p className="truncate text-sm font-semibold text-slate-900">{current}</p>
+                <p className="truncate text-sm font-semibold text-slate-900">
+                  {activeWorkspace.title} · {activeWorkspace.organization}
+                </p>
               </div>
 
               <div className="ml-auto flex items-center gap-2">
@@ -162,25 +191,38 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
                   <input
                     type="search"
-                    placeholder="Search orders, vendors, cylinders…"
+                    placeholder="Search within workspace…"
                     aria-label="Search"
-                    className="min-h-[40px] w-64 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-primary-500 focus:bg-white"
+                    className="min-h-[40px] w-56 rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-primary-500 focus:bg-white"
                   />
                 </label>
 
-                <div className="hidden items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 sm:flex">
-                  <Building2 className="h-4 w-4 text-slate-400" aria-hidden />
-                  <select
-                    aria-label="Switch organization"
-                    defaultValue="lpg"
-                    className="bg-transparent text-xs font-medium text-slate-700 outline-none"
-                  >
-                    <option value="lpg">LPGINTELLIGENCE Kenya</option>
-                    <option value="total">Total Energies</option>
-                    <option value="nairobi">Nairobi Central Depot</option>
-                  </select>
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
-                </div>
+                {workspaces.length > 1 ? (
+                  <div className="hidden items-center gap-2 rounded-lg border border-slate-300 px-2.5 py-1.5 sm:flex">
+                    <Building2 className="h-4 w-4 text-slate-400" aria-hidden />
+                    <select
+                      aria-label="Switch authorized workspace"
+                      value={activeWorkspace.id}
+                      onChange={(event) => {
+                        const target = workspaces.find((item) => item.id === event.target.value);
+                        if (target) router.push(target.landing);
+                      }}
+                      className="bg-transparent text-xs font-medium text-slate-700 outline-none"
+                    >
+                      {workspaces.map((workspace) => (
+                        <option key={workspace.id} value={workspace.id}>
+                          {workspace.title} · {workspace.organization}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+                  </div>
+                ) : (
+                  <span className="hidden items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 sm:inline-flex">
+                    <Building2 className="h-4 w-4 text-slate-400" aria-hidden />
+                    {activeWorkspace.organization}
+                  </span>
+                )}
 
                 <button
                   type="button"
@@ -191,20 +233,43 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent-500 ring-2 ring-white" aria-hidden />
                 </button>
 
-                <button
-                  type="button"
-                  className="flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-1.5 pr-2 hover:bg-slate-50"
-                  aria-label="Account menu"
-                >
-                  <span className="grid h-7 w-7 place-items-center rounded-md bg-primary-600 text-xs font-bold text-white">
-                    AM
-                  </span>
-                  <span className="hidden text-left sm:block">
-                    <span className="block text-xs font-semibold text-slate-800">Amina M.</span>
-                    <span className="block text-[10px] text-slate-500">Admin</span>
-                  </span>
-                  <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" aria-hidden />
-                </button>
+                <details className="relative">
+                  <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-300 px-1.5 pr-2 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                    <span className="grid h-7 w-7 place-items-center rounded-md bg-primary-600 text-xs font-bold text-white">
+                      {user.initials}
+                    </span>
+                    <span className="hidden text-left sm:block">
+                      <span className="block text-xs font-semibold text-slate-800">{user.name}</span>
+                      <span className="block text-[10px] text-slate-500">{user.roleLabel}</span>
+                    </span>
+                    <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" aria-hidden />
+                  </summary>
+                  <div className="absolute right-0 mt-1 w-60 rounded-lg border border-slate-300 bg-white p-1 shadow-float">
+                    <div className="px-2 py-1.5">
+                      <p className="text-xs font-semibold text-slate-800">{user.name}</p>
+                      <p className="truncate text-[11px] text-slate-500">{user.email}</p>
+                    </div>
+                    <div className="my-1 border-t border-slate-100" />
+                    {workspaces.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => router.push('/dashboard')}
+                        className="flex min-h-[36px] w-full items-center gap-2 rounded-md px-2 text-xs text-slate-700 hover:bg-slate-100"
+                      >
+                        <Building2 className="h-3.5 w-3.5" aria-hidden />
+                        Switch workspace
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={switchUser}
+                      className="flex min-h-[36px] w-full items-center gap-2 rounded-md px-2 text-xs text-slate-700 hover:bg-slate-100"
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden />
+                      Switch demo user
+                    </button>
+                  </div>
+                </details>
               </div>
             </div>
           </header>
@@ -214,6 +279,63 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
+    </div>
+  );
+}
+
+function AccessDenied({
+  user,
+  workspaces,
+  onSwitchUser,
+}: {
+  user: DemoUser;
+  workspaces: Workspace[];
+  onSwitchUser: () => void;
+}) {
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-slate-300 bg-white">
+        <div className="mx-auto flex min-h-[64px] max-w-3xl items-center gap-2.5 px-4">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary-600 text-white">
+            <Flame className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="leading-tight">
+            <span className="block text-sm font-bold text-slate-900">LPGINTELLIGENCE</span>
+            <span className="block text-[11px] text-slate-500">Kenya operations</span>
+          </span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-lg px-4 py-16">
+        <div className="rounded-xl border border-slate-300 bg-white p-6 text-center shadow-card">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-rose-50 text-rose-600">
+            <ShieldAlert className="h-6 w-6" aria-hidden />
+          </span>
+          <h1 className="mt-3 text-lg font-bold text-slate-900">Workspace access denied</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            You are signed in as {user.name} ({user.roleLabel}). This workspace is not part of
+            your authorized memberships.
+          </p>
+          <div className="mt-4 space-y-1.5">
+            {workspaces.map((workspace) => (
+              <Link
+                key={workspace.id}
+                href={workspace.landing}
+                className="flex min-h-[44px] items-center justify-between rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <span>{workspace.title}</span>
+                <span className="text-[11px] text-slate-500">{workspace.organization}</span>
+              </Link>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onSwitchUser}
+            className="mt-4 min-h-[44px] w-full rounded-lg bg-primary-600 text-sm font-semibold text-white hover:bg-primary-700"
+          >
+            Switch demo user
+          </button>
+        </div>
+      </main>
     </div>
   );
 }

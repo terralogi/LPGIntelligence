@@ -22,7 +22,9 @@ npm run dev                  # http://localhost:3000
 
 | Surface | Route | Purpose |
 |---|---|---|
-| Selector | `/` | Choose a platform |
+| Landing | `/` | Public landing page (hero, roles, platforms, FAQ, enquiry draft) |
+| Selector | `/platforms` | Internal platform chooser |
+| Customer | `/customer/onboarding` | Customer ordering preview |
 | Vendor PWA | `/vendor/onboarding` | 4-step onboarding (welcome, OTP, shop, brands) |
 | | `/vendor/home` | Home: balance, incoming delivery, low stock, quick actions |
 | | `/vendor/orders` | Searchable Active / Completed / Drafts orders |
@@ -38,11 +40,24 @@ npm run dev                  # http://localhost:3000
 | | `/distributor/inventory` | Truck / depot stock + transfers |
 | | `/distributor/profile` | Driver performance, earnings, vehicle, install |
 | | `/distributor/install` | Device-specific install guide |
-| Web Dashboard | `/dashboard/brand-manager` | KPIs, revenue, regions, sizes, tracking map |
+| Web Dashboard | `/dashboard` | Demo sign-in + authorized workspace chooser |
+| | `/dashboard/brand-manager` | KPIs, revenue, regions, sizes, tracking map |
 | | `/dashboard/distributor-manager` | Fleet map, kanban, vendors, payments |
 | | `/dashboard/plant-operator` | Capacity, production, refill queue, inspections |
 | | `/dashboard/epra-regulator` | Compliance, violations, reports (read-only) |
 | | `/dashboard/admin` | Users, approvals, audit logs, system health |
+
+### Workspace access (demo)
+
+`/dashboard` is the portal entry. It lists demo identities; users with a single membership
+are sent straight to their workspace, while multi-workspace users choose one. Each workspace
+has its own role-scoped navigation and organization scope.
+
+- Demo users live in `src/lib/workspaces.ts` (e.g. Amina · Brand, Samuel · Depot,
+  Aisha · Plant, Daniel · EPRA, Grace · Admin, Peter · Brand + Depot).
+- Session is a demo cookie (`lpgintel.demo_user`); no real auth.
+- `src/middleware.ts` blocks unauthorized deep links and redirects to `/dashboard`.
+- `DashboardShell` only renders the active user's workspace nav and organization.
 
 ### Responsive PWA shell
 

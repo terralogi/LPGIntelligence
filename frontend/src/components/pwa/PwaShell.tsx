@@ -100,7 +100,7 @@ export function PwaShell({
               <ChevronRight className="ml-auto h-3.5 w-3.5 text-slate-300" aria-hidden />
             </Link>
             <Link
-              href="/"
+              href="/platforms"
               className="flex min-h-[40px] items-center gap-2 rounded-lg px-3 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               <Home className="h-4 w-4" aria-hidden />

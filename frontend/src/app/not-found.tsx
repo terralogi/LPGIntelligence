@@ -9,7 +9,7 @@ export default function NotFound() {
         The link may be old, or the record was removed. Try the platform selector.
       </p>
       <Link
-        href="/"
+        href="/platforms"
         className="mt-4 inline-flex min-h-[44px] items-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
       >
         Back to platforms

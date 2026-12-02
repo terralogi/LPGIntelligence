@@ -119,7 +119,7 @@ export default function DistributorProfilePage() {
         </section>
 
         <Link
-          href="/"
+          href="/platforms"
           className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <LogOut className="h-4 w-4" aria-hidden />
