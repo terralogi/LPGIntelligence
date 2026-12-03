@@ -13,6 +13,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
+import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDate, formatKES } from '@/lib/format';
 import { activeRoute, type RouteStop } from '@/lib/mock';
@@ -57,6 +58,8 @@ export default function DistributorRoutesPage() {
       />
 
       <div className="space-y-6 px-4 py-4">
+        <InstallBanner role="distributor" />
+
         <section className="rounded-xl bg-primary-700 p-4 text-white shadow-card">
           <div className="flex items-center justify-between">
             <div>

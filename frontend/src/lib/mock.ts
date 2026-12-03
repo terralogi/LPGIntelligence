@@ -882,6 +882,64 @@ export const pendingApprovals = [
   { id: 'pa4', type: 'License renewal', name: 'Rift Valley Energy', submitted: '1d ago', risk: 'High' },
 ];
 
+export type AdminOrganization = {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  members: number;
+  updatedAt: string;
+  note: string;
+};
+
+export const adminOrganizations: AdminOrganization[] = [
+  {
+    id: 'org-1',
+    name: 'Wanjiku Gas Point',
+    type: 'Vendor',
+    status: 'Active',
+    members: 2,
+    updatedAt: '2026-11-20T09:00:00+03:00',
+    note: 'Verified vendor · Ngong Road',
+  },
+  {
+    id: 'org-2',
+    name: 'Nairobi Central Depot',
+    type: 'Distributor',
+    status: 'Active',
+    members: 18,
+    updatedAt: '2026-11-18T14:30:00+03:00',
+    note: 'Depot approved · Nairobi',
+  },
+  {
+    id: 'org-3',
+    name: 'Nairobi Filling Plant',
+    type: 'Plant',
+    status: 'Active',
+    members: 24,
+    updatedAt: '2026-11-12T10:15:00+03:00',
+    note: 'Plant operator · Nairobi',
+  },
+  {
+    id: 'org-4',
+    name: 'Coast Gas Logistics',
+    type: 'Distributor',
+    status: 'Active',
+    members: 9,
+    updatedAt: '2026-10-30T16:40:00+03:00',
+    note: 'Licence renewal pending',
+  },
+  {
+    id: 'org-5',
+    name: 'Rift Valley Energy',
+    type: 'Distributor',
+    status: 'Under review',
+    members: 7,
+    updatedAt: '2026-11-28T11:05:00+03:00',
+    note: 'Licence renewal pending review',
+  },
+];
+
 export const adminUsers = [
   { id: 'u1', name: 'Mary Wanjiku', role: 'Vendor', org: 'Wanjiku Gas Point', status: 'Active', lastSeen: '2m ago' },
   { id: 'u2', name: 'Peter Otieno', role: 'Driver', org: 'Nairobi Central Depot', status: 'Active', lastSeen: '5m ago' },
@@ -892,7 +950,7 @@ export const adminUsers = [
 ];
 
 export const auditLogs = [
-  { id: 'al1', actor: 'admin@lpgintel.co.ke', action: 'Approved vendor registration', target: 'Kibera Gas Centre', at: '2026-12-02T08:42:00+03:00' },
+  { id: 'al1', actor: 'admin@lpgintel.co.ke', action: 'Approved vendor registration', target: 'Wanjiku Gas Point', at: '2026-12-02T08:42:00+03:00' },
   { id: 'al2', actor: 'mary.w@wanjiku.co.ke', action: 'Placed order LPG-2026-1042', target: 'Order', at: '2026-12-02T06:20:00+03:00' },
   { id: 'al3', actor: 'peter.o@nairobi.co.ke', action: 'Confirmed delivery stop', target: 'RT-2026-208 / Stop 1', at: '2026-12-02T08:15:00+03:00' },
   { id: 'al4', actor: 'system', action: 'Flagged overdue inspection', target: 'TOTAL-13-88501', at: '2026-12-02T07:00:00+03:00' },

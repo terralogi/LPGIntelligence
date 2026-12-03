@@ -25,7 +25,10 @@ type InstallStore = {
   listeners: Set<() => void>;
 };
 
-type PwaWindow = Window & { __lpgPwaInstall?: InstallStore };
+type PwaWindow = Window & {
+  __lpgPwaInstall?: InstallStore;
+  __lpgDeferredInstallPrompt?: BeforeInstallPromptEvent;
+};
 
 const DEFAULT_SNAPSHOT: InstallSnapshot = {
   canPrompt: false,
@@ -94,6 +97,13 @@ function ensureInitialized() {
   store.initialized = true;
   store.platform = detectPlatform();
   store.installed = detectStandalone();
+
+  const pwaWindow = window as PwaWindow;
+  if (pwaWindow.__lpgDeferredInstallPrompt) {
+    store.deferred = pwaWindow.__lpgDeferredInstallPrompt;
+    delete pwaWindow.__lpgDeferredInstallPrompt;
+  }
+
   emit(store);
 
   const onBeforeInstall = (event: Event) => {

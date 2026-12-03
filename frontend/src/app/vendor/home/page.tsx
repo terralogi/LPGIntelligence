@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
+import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { QuickAction } from '@/components/ui/QuickAction';
 import { OrderCard } from '@/components/ui/OrderCard';
 import { StockCard } from '@/components/ui/StockCard';
@@ -42,6 +43,8 @@ export default function VendorHomePage() {
       />
 
       <div className="space-y-6 px-4 py-4">
+        <InstallBanner role="vendor" />
+
         <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
           <RefreshCw className="h-3 w-3" aria-hidden />
           Last refreshed today at 09:42 EAT · sample data
