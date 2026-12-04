@@ -43,7 +43,7 @@ export function InstallAppCard({
   compact?: boolean;
   allowDismiss?: boolean;
 }) {
-  const { canPrompt, installed, platform, promptInstall } = usePwaInstall();
+  const { canPrompt, installed, platform, promptInstall } = usePwaInstall(role);
   const app = APPS[role];
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);

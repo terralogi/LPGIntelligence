@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Download, Monitor, Share, X } from 'lucide-react';
+import { Download, Share, X } from 'lucide-react';
 import { usePwaInstall } from '@/components/pwa/PwaInstallProvider';
 
 const APPS = {
@@ -19,7 +19,7 @@ const APPS = {
 } as const;
 
 export function InstallBanner({ role }: { role: 'vendor' | 'distributor' }) {
-  const { canPrompt, installed, platform, promptInstall } = usePwaInstall();
+  const { canPrompt, installed, platform, promptInstall } = usePwaInstall(role);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
   const app = APPS[role];
@@ -49,6 +49,32 @@ export function InstallBanner({ role }: { role: 'vendor' | 'distributor' }) {
     setBusy(false);
   }
 
+  function action() {
+    if (platform === 'ios' && !canPrompt) {
+      return (
+        <Link
+          href={app.guide}
+          className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700"
+        >
+          <Share className="h-3.5 w-3.5" aria-hidden />
+          Add
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        onClick={install}
+        disabled={busy}
+        className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
+      >
+        <Download className="h-3.5 w-3.5" aria-hidden />
+        {busy ? '…' : 'Install'}
+      </button>
+    );
+  }
+
   if (installed || dismissed) return null;
 
   const hint = canPrompt
@@ -68,31 +94,7 @@ export function InstallBanner({ role }: { role: 'vendor' | 'distributor' }) {
         <p className="truncate text-[11px] text-primary-800">{hint}</p>
       </div>
 
-      {canPrompt ? (
-        <button
-          type="button"
-          onClick={install}
-          disabled={busy}
-          className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
-        >
-          <Download className="h-3.5 w-3.5" aria-hidden />
-          {busy ? '…' : 'Install'}
-        </button>
-      ) : (
-        <Link
-          href={app.guide}
-          className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700"
-        >
-          {platform === 'ios' ? (
-            <Share className="h-3.5 w-3.5" aria-hidden />
-          ) : platform === 'desktop' ? (
-            <Monitor className="h-3.5 w-3.5" aria-hidden />
-          ) : (
-            <Download className="h-3.5 w-3.5" aria-hidden />
-          )}
-          How to
-        </Link>
-      )}
+      {action()}
 
       <button
         type="button"
