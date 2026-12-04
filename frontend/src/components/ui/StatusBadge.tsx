@@ -34,6 +34,8 @@ const STYLES: Record<string, string> = {
   inactive: 'bg-slate-100 text-slate-600 ring-slate-200',
   suspended: 'bg-rose-50 text-rose-700 ring-rose-200',
   verified: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  invited: 'bg-sky-50 text-sky-700 ring-sky-200',
+  under_review: 'bg-amber-50 text-amber-800 ring-amber-200',
   approved: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   // severity / operations
   high: 'bg-rose-50 text-rose-700 ring-rose-200',

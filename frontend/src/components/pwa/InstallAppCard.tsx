@@ -43,11 +43,16 @@ export function InstallAppCard({
   compact?: boolean;
   allowDismiss?: boolean;
 }) {
-  const { canPrompt, installed, platform, promptInstall } = usePwaInstall();
+  const { canPrompt, installed, platform, promptInstall } = usePwaInstall(role);
   const app = APPS[role];
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [secure, setSecure] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSecure(window.isSecureContext);
+  }, []);
 
   useEffect(() => {
     if (!allowDismiss) return;
@@ -170,6 +175,12 @@ export function InstallAppCard({
         ) : (
           <DeviceInstructions platform={platform} role={role} />
         )}
+        {!secure ? (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-inset ring-amber-200">
+            Full installation requires HTTPS. On an HTTP address (for example a local network
+            IP), use your browser menu to add a shortcut, or open the deployed HTTPS preview.
+          </p>
+        ) : null}
         {message ? (
           <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-inset ring-amber-200">
             {message}

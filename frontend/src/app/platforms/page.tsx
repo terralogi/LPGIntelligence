@@ -10,13 +10,26 @@ import {
   Smartphone,
   Truck,
 } from 'lucide-react';
+import { AppInstallAction } from '@/components/pwa/AppInstallAction';
+import type { InstallableApp } from '@/lib/pwa-apps';
 
 export const metadata: Metadata = {
   title: 'Platforms',
   description: 'Explore the LPGINTELLIGENCE vendor, distributor and management platform previews.',
 };
 
-const PLATFORMS = [
+const PLATFORMS: Array<{
+  href: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  icon: typeof Smartphone;
+  iconTone: string;
+  ring: string;
+  features: string[];
+  cta: string;
+  app?: InstallableApp;
+}> = [
   {
     href: '/vendor/onboarding',
     eyebrow: 'Platform 1',
@@ -28,6 +41,7 @@ const PLATFORMS = [
     ring: 'ring-primary-200',
     features: ['4-step onboarding + OTP', 'Multi-brand ordering', 'M-Pesa payments', 'QR cylinder scanning'],
     cta: 'Open vendor app',
+    app: 'vendor',
   },
   {
     href: '/distributor/routes',
@@ -40,6 +54,7 @@ const PLATFORMS = [
     ring: 'ring-accent-200',
     features: ['Route map & checklist', 'Accept / reject orders', 'Truck + depot stock', 'Earnings dashboard'],
     cta: 'Open driver app',
+    app: 'distributor',
   },
   {
     href: '/dashboard',
@@ -109,40 +124,47 @@ export default function PlatformSelectorPage() {
           {PLATFORMS.map((platform) => {
             const Icon = platform.icon;
             return (
-              <Link
+              <article
                 key={platform.href}
-                href={platform.href}
-                className="group flex flex-col rounded-xl border border-slate-300 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-float"
+                className="group flex flex-col rounded-xl border border-slate-300 bg-white shadow-card transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-float"
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`grid h-12 w-12 place-items-center rounded-xl ${platform.iconTone} shadow-card`}
+                <Link href={platform.href} className="flex flex-1 flex-col p-5">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`grid h-12 w-12 place-items-center rounded-xl ${platform.iconTone} shadow-card`}
+                    >
+                      <Icon className="h-6 w-6" aria-hidden />
+                    </span>
+                    <span className="rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 ring-1 ring-inset ring-slate-200">
+                      {platform.eyebrow}
+                    </span>
+                  </div>
+                  <h2 className="mt-4 text-lg font-bold text-slate-900 group-hover:text-primary-700">
+                    {platform.title}
+                  </h2>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{platform.description}</p>
+                  <ul className="mt-4 space-y-1.5">
+                    {platform.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2 text-xs text-slate-600">
+                        <span className="grid h-4 w-4 place-items-center rounded-full bg-primary-50 text-primary-600">
+                          <ArrowRight className="h-2.5 w-2.5" aria-hidden />
+                        </span>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </Link>
+                <div className="mt-5 flex gap-2 px-5 pb-5">
+                  <Link
+                    href={platform.href}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-between rounded-lg bg-slate-50 px-3 text-sm font-semibold text-primary-700 ring-1 ring-inset ring-slate-200 group-hover:bg-primary-600 group-hover:text-white group-hover:ring-primary-600"
                   >
-                    <Icon className="h-6 w-6" aria-hidden />
-                  </span>
-                  <span className="rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 ring-1 ring-inset ring-slate-200">
-                    {platform.eyebrow}
-                  </span>
+                    {platform.cta}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  {platform.app ? <AppInstallAction app={platform.app} /> : null}
                 </div>
-                <h2 className="mt-4 text-lg font-bold text-slate-900 group-hover:text-primary-700">
-                  {platform.title}
-                </h2>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">{platform.description}</p>
-                <ul className="mt-4 space-y-1.5">
-                  {platform.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2 text-xs text-slate-600">
-                      <span className="grid h-4 w-4 place-items-center rounded-full bg-primary-50 text-primary-600">
-                        <ArrowRight className="h-2.5 w-2.5" aria-hidden />
-                      </span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                <span className="mt-5 inline-flex min-h-[44px] items-center justify-between rounded-lg bg-slate-50 px-3 text-sm font-semibold text-primary-700 ring-1 ring-inset ring-slate-200 group-hover:bg-primary-600 group-hover:text-white group-hover:ring-primary-600">
-                  {platform.cta}
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </span>
-              </Link>
+              </article>
             );
           })}
         </section>

@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { LandingHeader } from '@/components/landing/LandingHeader';
 import { EnquiryForm } from '@/components/landing/EnquiryForm';
+import { AppInstallAction } from '@/components/pwa/AppInstallAction';
+import type { InstallableApp } from '@/lib/pwa-apps';
 
 export const metadata: Metadata = {
   title: 'LPGINTELLIGENCE | LPG Distribution Coordination in Kenya',
@@ -121,7 +123,16 @@ const AUDIENCES = [
   },
 ];
 
-const PLATFORMS = [
+const PLATFORMS: Array<{
+  icon: typeof Smartphone;
+  audience: string;
+  title: string;
+  capabilities: string[];
+  status: string;
+  href: string;
+  cta: string;
+  app?: InstallableApp;
+}> = [
   {
     icon: Smartphone,
     audience: 'For customers',
@@ -139,6 +150,7 @@ const PLATFORMS = [
     status: 'Interactive preview',
     href: '/vendor/onboarding',
     cta: 'Preview vendor app',
+    app: 'vendor',
   },
   {
     icon: Truck,
@@ -148,6 +160,7 @@ const PLATFORMS = [
     status: 'Interactive preview',
     href: '/distributor/routes',
     cta: 'Preview distributor app',
+    app: 'distributor',
   },
   {
     icon: Building2,
@@ -492,13 +505,16 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  <Link
-                    href={platform.href}
-                    className="mt-3 inline-flex min-h-[44px] items-center justify-between rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700"
-                  >
-                    {platform.cta}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
+                  <div className="mt-3 flex gap-2">
+                    <Link
+                      href={platform.href}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-between rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700"
+                    >
+                      {platform.cta}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                    </Link>
+                    {platform.app ? <AppInstallAction app={platform.app} /> : null}
+                  </div>
                 </article>
               ))}
             </div>

@@ -1,6 +1,14 @@
 'use client';
 
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  appFromPathname,
+  clearAppInstalled,
+  isAppMarkedInstalled,
+  markAppInstalled,
+  subscribeToInstalledApps,
+  type InstallableApp,
+} from '@/lib/pwa-apps';
 
 export type InstallPlatform = 'ios' | 'android' | 'desktop' | 'unknown';
 export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
@@ -10,6 +18,19 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
+type RelatedApp = { platform?: string };
+
+type RelatedAppsNavigator = Navigator & {
+  getInstalledRelatedApps?: () => Promise<RelatedApp[]>;
+};
+
+const INSTALLED_DISPLAY_MODES = [
+  'standalone',
+  'minimal-ui',
+  'fullscreen',
+  'window-controls-overlay',
+] as const;
+
 type InstallSnapshot = {
   canPrompt: boolean;
   installed: boolean;
@@ -18,6 +39,7 @@ type InstallSnapshot = {
 
 type InstallStore = {
   initialized: boolean;
+  app: InstallableApp | null;
   deferred: BeforeInstallPromptEvent | null;
   installed: boolean;
   platform: InstallPlatform;
@@ -25,7 +47,10 @@ type InstallStore = {
   listeners: Set<() => void>;
 };
 
-type PwaWindow = Window & { __lpgPwaInstall?: InstallStore };
+type PwaWindow = Window & {
+  __lpgPwaInstall?: InstallStore;
+  __lpgDeferredInstallPrompt?: BeforeInstallPromptEvent;
+};
 
 const DEFAULT_SNAPSHOT: InstallSnapshot = {
   canPrompt: false,
@@ -41,6 +66,7 @@ function getStore(): InstallStore {
   if (typeof window === 'undefined') {
     return {
       initialized: true,
+      app: null,
       deferred: null,
       installed: false,
       platform: 'unknown',
@@ -52,6 +78,7 @@ function getStore(): InstallStore {
   if (!pwaWindow.__lpgPwaInstall) {
     pwaWindow.__lpgPwaInstall = {
       initialized: false,
+      app: null,
       deferred: null,
       installed: false,
       platform: 'unknown',
@@ -73,9 +100,23 @@ function detectPlatform(): InstallPlatform {
 }
 
 function detectStandalone(): boolean {
-  const displayStandalone = window.matchMedia?.('(display-mode: standalone)').matches;
+  const displayMode = INSTALLED_DISPLAY_MODES.some(
+    (mode) => window.matchMedia?.(`(display-mode: ${mode})`).matches,
+  );
   const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return Boolean(displayStandalone || iosStandalone);
+  return Boolean(displayMode || iosStandalone);
+}
+
+async function detectRelatedAppInstalled(): Promise<boolean | null> {
+  const relatedAppsNavigator = navigator as RelatedAppsNavigator;
+  if (!relatedAppsNavigator.getInstalledRelatedApps) return null;
+  try {
+    const apps = await relatedAppsNavigator.getInstalledRelatedApps();
+    return apps.some((app) => app.platform === 'webapp');
+  } catch {
+    // The API throws in iframes and is unavailable in some browsers.
+    return null;
+  }
 }
 
 function emit(store: InstallStore) {
@@ -92,8 +133,19 @@ function ensureInitialized() {
   const store = getStore();
   if (store.initialized) return;
   store.initialized = true;
+  store.app = appFromPathname(window.location.pathname);
   store.platform = detectPlatform();
-  store.installed = detectStandalone();
+  const standalone = detectStandalone();
+  store.installed =
+    standalone || (store.app ? isAppMarkedInstalled(store.app) : false);
+  if (standalone && store.app) markAppInstalled(store.app);
+
+  const pwaWindow = window as PwaWindow;
+  if (pwaWindow.__lpgDeferredInstallPrompt) {
+    store.deferred = pwaWindow.__lpgDeferredInstallPrompt;
+    delete pwaWindow.__lpgDeferredInstallPrompt;
+  }
+
   emit(store);
 
   const onBeforeInstall = (event: Event) => {
@@ -104,11 +156,46 @@ function ensureInitialized() {
   const onInstalled = () => {
     store.installed = true;
     store.deferred = null;
+    if (store.app) markAppInstalled(store.app);
     emit(store);
   };
 
   window.addEventListener('beforeinstallprompt', onBeforeInstall);
   window.addEventListener('appinstalled', onInstalled);
+
+  // Installed apps opened in a normal browser tab are only visible through
+  // getInstalledRelatedApps(), which relies on the manifest self-entry.
+  void detectRelatedAppInstalled().then((installed) => {
+    if (!store.app) return;
+    if (installed) {
+      markAppInstalled(store.app);
+      if (!store.installed) {
+        store.installed = true;
+        emit(store);
+      }
+      return;
+    }
+    // A definitive "not installed" means any cached marker is stale.
+    if (installed === false && !standalone) {
+      clearAppInstalled(store.app);
+      if (store.installed) {
+        store.installed = false;
+        emit(store);
+      }
+    }
+  });
+
+  // Catch launches or window changes that move into an installed display mode.
+  for (const mode of INSTALLED_DISPLAY_MODES) {
+    const query = window.matchMedia?.(`(display-mode: ${mode})`);
+    query?.addEventListener?.('change', (event) => {
+      if (event.matches && !store.installed) {
+        store.installed = true;
+        if (store.app) markAppInstalled(store.app);
+        emit(store);
+      }
+    });
+  }
 }
 
 function subscribe(listener: () => void) {
@@ -134,7 +221,10 @@ export async function promptPwaInstall(): Promise<InstallOutcome> {
   await store.deferred.prompt();
   const choice = await store.deferred.userChoice;
   store.deferred = null;
-  if (choice.outcome === 'accepted') store.installed = true;
+  if (choice.outcome === 'accepted') {
+    store.installed = true;
+    if (store.app) markAppInstalled(store.app);
+  }
   emit(store);
   return choice.outcome;
 }
@@ -146,12 +236,25 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function usePwaInstall(): InstallSnapshot & {
+export function usePwaInstall(app: InstallableApp): InstallSnapshot & {
   promptInstall: () => Promise<InstallOutcome>;
 } {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   useEffect(() => {
     ensureInitialized();
-  }, []);
+    // Install prompts and installed state belong to the document's manifest.
+    // Reload when client-side navigation crosses into a different app.
+    if (getStore().app !== app) {
+      window.location.reload();
+    }
+  }, [app]);
   return { ...snapshot, promptInstall: promptPwaInstall };
+}
+
+export function useInstalledApp(app: InstallableApp): boolean {
+  return useSyncExternalStore(
+    subscribeToInstalledApps,
+    () => isAppMarkedInstalled(app),
+    () => false,
+  );
 }

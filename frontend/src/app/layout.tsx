@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import { ApolloAppProvider } from '@/lib/apollo';
 import { PwaInstallProvider } from '@/components/pwa/PwaInstallProvider';
@@ -30,6 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body className="min-h-screen bg-background font-sans">
+        <Script id="pwa-install-capture" strategy="beforeInteractive">
+          {`window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__lpgDeferredInstallPrompt=e;});`}
+        </Script>
         <PwaInstallProvider>
           <ApolloAppProvider>{children}</ApolloAppProvider>
         </PwaInstallProvider>
