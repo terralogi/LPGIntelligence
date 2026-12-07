@@ -15,6 +15,7 @@ import { ConnectionStrip } from '@/components/pwa/ConnectionStrip';
 import { usePwaInstall } from '@/components/pwa/PwaInstallProvider';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import { cn } from '@/lib/cn';
+import { ModeBadge } from '@/components/mode/ModeBadge';
 import type { InstallableApp } from '@/lib/pwa-apps';
 
 const APPS: Record<
@@ -98,7 +99,10 @@ export function PwaShell({
               <Flame className="h-5 w-5" aria-hidden />
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-bold text-slate-900">{app.name}</span>
+              <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                {app.name}
+                <ModeBadge />
+              </span>
               <span className="block text-[11px] text-slate-500">{app.subtitle}</span>
             </span>
           </Link>
@@ -158,6 +162,9 @@ export function PwaShell({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex justify-end px-4 pt-2 lg:hidden">
+            <ModeBadge />
+          </div>
           <main className="pb-24 lg:pb-0">{children}</main>
           {/* Bottom navigation for phones and tablets below 1024px. */}
           <div className="lg:hidden">

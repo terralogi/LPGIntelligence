@@ -16,7 +16,8 @@ import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDate, formatKES } from '@/lib/format';
-import { activeRoute, type RouteStop } from '@/lib/mock';
+import type { RouteStop } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 type Checklist = RouteStop['checklist'];
@@ -28,6 +29,7 @@ const CHECKLIST: { key: keyof Checklist; label: string; icon: typeof ScanLine }[
 ];
 
 export default function DistributorRoutesPage() {
+  const { activeRoute } = usePortalData().data;
   const [view, setView] = useState<'map' | 'list'>('map');
   const [stops, setStops] = useState(activeRoute.stops);
   const [checks, setChecks] = useState<Record<string, Checklist>>(

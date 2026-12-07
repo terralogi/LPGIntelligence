@@ -197,6 +197,25 @@ GRAPHQL_JWT = {
     ),
 }
 
+# Portal authentication
+# Demo mode exposes the demo account chooser and demoLogin mutation. Turn this
+# off in production; real users sign in with Google or username/password.
+DEMO_MODE = config("DEMO_MODE", default=DEBUG, cast=bool)
+# Optional only; demo sign-in is click-based. Set a dev-only password here
+# to enable username/email + password login for seeded demo accounts.
+DEMO_PASSWORD = config("DEMO_PASSWORD", default="")
+
+# Google Identity Services client IDs (comma-separated for web/iOS/Android).
+GOOGLE_OAUTH_CLIENT_IDS = config(
+    "GOOGLE_OAUTH_CLIENT_IDS",
+    default=config("GOOGLE_OAUTH_CLIENT_ID", default=""),
+    cast=lambda v: [s.strip() for s in v.split(",") if s.strip()],
+)
+# Optional first-time membership for Google users. When empty, an admin must
+# assign a role in Django admin before the user can open a workspace.
+GOOGLE_DEFAULT_ROLE = config("GOOGLE_DEFAULT_ROLE", default="")
+GOOGLE_DEFAULT_ORGANIZATION = config("GOOGLE_DEFAULT_ORGANIZATION", default="")
+
 # Background tasks: none in-process. Supabase provides pg_cron (scheduled SQL),
 # Edge Functions (webhooks/queue workers) and Realtime for event fan-out.
 

@@ -5,10 +5,11 @@ import { AlertTriangle, Boxes, PackageCheck, PackageOpen } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatCard } from '@/components/ui/Card';
 import { formatNumber } from '@/lib/format';
-import { brandById, brands, CYLINDER_SIZES, vendorStock } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 export default function VendorInventoryPage() {
+  const { brandById, brands, CYLINDER_SIZES, vendorStock } = usePortalData().data;
   const [brandFilter, setBrandFilter] = useState('all');
   const [sizeFilter, setSizeFilter] = useState('all');
 

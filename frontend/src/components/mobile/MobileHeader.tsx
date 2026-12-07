@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ChevronLeft, Flame } from 'lucide-react';
+import { ModeBadge } from '@/components/mode/ModeBadge';
 
 export function MobileHeader({
   title,
@@ -30,7 +31,10 @@ export function MobileHeader({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold text-slate-800">{title}</h1>
+          <h1 className="flex items-center gap-1.5 truncate text-lg font-bold text-slate-800">
+            {title}
+            <ModeBadge />
+          </h1>
           {subtitle ? (
             <p className="truncate text-xs text-slate-500">{subtitle}</p>
           ) : null}

@@ -1,5 +1,3 @@
-export const DEMO_USER_COOKIE = 'lpgintel.demo_user';
-
 export type Role =
   | 'brand-manager'
   | 'distributor-manager'
@@ -120,80 +118,17 @@ export const WORKSPACES: Record<Role, Workspace> = {
   },
 };
 
-export type DemoUser = {
-  id: string;
-  name: string;
-  email: string;
-  initials: string;
-  roleLabel: string;
-  organization: string;
+export function getUserWorkspaces(user: {
   memberships: Role[];
-};
-
-export const DEMO_USERS: DemoUser[] = [
-  {
-    id: 'u-amina',
-    name: 'Amina Mwangi',
-    email: 'amina@rubis.co.ke',
-    initials: 'AM',
-    roleLabel: 'Brand Manager',
-    organization: 'Rubis Energy',
-    memberships: ['brand-manager'],
-  },
-  {
-    id: 'u-samuel',
-    name: 'Samuel Mwangi',
-    email: 'samuel@nairobidepot.co.ke',
-    initials: 'SM',
-    roleLabel: 'Distributor Manager',
-    organization: 'Nairobi Central Depot',
-    memberships: ['distributor-manager'],
-  },
-  {
-    id: 'u-aisha',
-    name: 'Aisha Noor',
-    email: 'aisha@nairobifilling.co.ke',
-    initials: 'AN',
-    roleLabel: 'Plant Operator',
-    organization: 'Nairobi Filling Plant',
-    memberships: ['plant-operator'],
-  },
-  {
-    id: 'u-daniel',
-    name: 'Daniel Kiptoo',
-    email: 'daniel@epra.go.ke',
-    initials: 'DK',
-    roleLabel: 'EPRA Inspector',
-    organization: 'EPRA',
-    memberships: ['epra-regulator'],
-  },
-  {
-    id: 'u-grace',
-    name: 'Grace Njeri',
-    email: 'grace@lpgintel.co.ke',
-    initials: 'GN',
-    roleLabel: 'Platform Administrator',
-    organization: 'LPGINTELLIGENCE',
-    memberships: ['admin'],
-  },
-  {
-    id: 'u-peter',
-    name: 'Peter Otieno',
-    email: 'peter@rubis.co.ke',
-    initials: 'PO',
-    roleLabel: 'Operations Lead',
-    organization: 'Rubis Energy · Nairobi Central Depot',
-    memberships: ['brand-manager', 'distributor-manager'],
-  },
-];
-
-export function getUserById(id: string | null | undefined): DemoUser | null {
-  if (!id) return null;
-  return DEMO_USERS.find((user) => user.id === id) ?? null;
-}
-
-export function getUserWorkspaces(user: DemoUser): Workspace[] {
-  return user.memberships.map((role) => WORKSPACES[role]);
+  membershipDetails?: { role: Role; organization: string }[];
+}): Workspace[] {
+  return user.memberships.map((role) => {
+    const membership = user.membershipDetails?.find((item) => item.role === role);
+    const workspace = WORKSPACES[role];
+    return membership?.organization
+      ? { ...workspace, organization: membership.organization }
+      : workspace;
+  });
 }
 
 export function roleFromPathname(pathname: string): Role | null {

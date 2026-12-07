@@ -59,11 +59,17 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_GRAPHQL_URL: ${NEXT_PUBLIC_GRAPHQL_URL:-http://localhost:8000/graphql/}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     depends_on:
       - web
+    environment:
+      # Server-side calls stay inside the compose network (not localhost).
+      BACKEND_GRAPHQL_URL: http://web:8000/graphql/
+      # Safe default: live. Local dev sets APP_MODE=demo in .env.
+      APP_MODE: ${APP_MODE:-live}
 
 volumes:
   postgres_data:

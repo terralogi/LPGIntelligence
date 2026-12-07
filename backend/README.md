@@ -122,7 +122,14 @@ See [QUICKSTART.md](QUICKSTART.md) for detailed setup and development guide.
 - **Cylinders Module**: Models and services pending
 - **Orders Module**: Models and services pending
 - **Unified Schema**: All domain schemas combined in a single GraphQL endpoint
-- **Authentication**: JWT middleware pending
+- **Authentication**: JWT auth with username/password and Google Identity Services
+  ID-token verification. Portal roles are stored in `core.UserMembership` and
+  exposed through `me`.
+- **Demo accounts**: isolated in `core/demo.py` + `core/demo_accounts.json` and only
+  added to the GraphQL schema when `DEMO_MODE=True`. Seed them with
+  `python manage.py seed_demo_accounts`. Demo emails use the reserved
+  `demo.lpgintel.test` domain and have no usable password unless `DEMO_PASSWORD` is
+  explicitly set for local development.
 
 ## 🔌 API Example
 

@@ -1,0 +1,63 @@
+[
+  {
+    "key": "u-amina",
+    "name": "Amina Mwangi",
+    "email": "amina@demo.lpgintel.test",
+    "role_label": "Brand Manager",
+    "organization": "Rubis Energy",
+    "memberships": [
+      { "role": "brand-manager", "organization": "Rubis Energy" }
+    ]
+  },
+  {
+    "key": "u-samuel",
+    "name": "Samuel Mwangi",
+    "email": "samuel@demo.lpgintel.test",
+    "role_label": "Distributor Manager",
+    "organization": "Nairobi Central Depot",
+    "memberships": [
+      { "role": "distributor-manager", "organization": "Nairobi Central Depot" }
+    ]
+  },
+  {
+    "key": "u-aisha",
+    "name": "Aisha Noor",
+    "email": "aisha@demo.lpgintel.test",
+    "role_label": "Plant Operator",
+    "organization": "Nairobi Filling Plant",
+    "memberships": [
+      { "role": "plant-operator", "organization": "Nairobi Filling Plant" }
+    ]
+  },
+  {
+    "key": "u-daniel",
+    "name": "Daniel Kiptoo",
+    "email": "daniel@demo.lpgintel.test",
+    "role_label": "EPRA Inspector",
+    "organization": "EPRA",
+    "memberships": [
+      { "role": "epra-regulator", "organization": "EPRA" }
+    ]
+  },
+  {
+    "key": "u-grace",
+    "name": "Grace Njeri",
+    "email": "grace@demo.lpgintel.test",
+    "role_label": "Platform Administrator",
+    "organization": "LPGINTELLIGENCE",
+    "memberships": [
+      { "role": "admin", "organization": "LPGINTELLIGENCE" }
+    ]
+  },
+  {
+    "key": "u-peter",
+    "name": "Peter Otieno",
+    "email": "peter@demo.lpgintel.test",
+    "role_label": "Operations Lead",
+    "organization": "Rubis Energy · Nairobi Central Depot",
+    "memberships": [
+      { "role": "brand-manager", "organization": "Rubis Energy" },
+      { "role": "distributor-manager", "organization": "Nairobi Central Depot" }
+    ]
+  }
+]

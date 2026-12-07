@@ -12,10 +12,11 @@ import {
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime, formatKES, formatPhone } from '@/lib/format';
-import { brandById, orderTotal, orders, vendorOrders } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function VendorOrderDetailPage() {
   const params = useParams<{ id: string }>();
+  const { brandById, orderTotal, orders, vendorOrders } = usePortalData().data;
   const order = orders.find((o) => o.id === params.id) ?? vendorOrders[0];
   const total = orderTotal(order);
   const cylinders = order.items.reduce((sum, i) => sum + i.quantity, 0);

@@ -6,7 +6,8 @@ import { AlertTriangle, MapPin, Package, Search } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatKES } from '@/lib/format';
-import { driverDeliveries, type DriverDeliveryStatus } from '@/lib/mock';
+import type { DriverDeliveryStatus } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 const FILTERS: { id: 'all' | DriverDeliveryStatus; label: string }[] = [
@@ -18,6 +19,7 @@ const FILTERS: { id: 'all' | DriverDeliveryStatus; label: string }[] = [
 ];
 
 export default function DistributorOrdersPage() {
+  const { driverDeliveries } = usePortalData().data;
   const [filter, setFilter] = useState<'all' | DriverDeliveryStatus>('all');
   const [query, setQuery] = useState('');
 

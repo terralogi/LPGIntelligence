@@ -9,17 +9,14 @@ import {
 } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { formatNumber } from '@/lib/format';
-import {
-  brandById,
-  depotStock as seedDepot,
-  truckStock as seedTruck,
-  type StockRow,
-} from '@/lib/mock';
+import type { StockRow } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 type Tab = 'truck' | 'depot';
 
 export default function DistributorInventoryPage() {
+  const { brandById, depotStock: seedDepot, truckStock: seedTruck } = usePortalData().data;
   const [tab, setTab] = useState<Tab>('truck');
   const [truck, setTruck] = useState<StockRow[]>(seedTruck);
   const [depot, setDepot] = useState<StockRow[]>(seedDepot);

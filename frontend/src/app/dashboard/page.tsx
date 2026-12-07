@@ -1,14 +1,16 @@
 import { redirect } from 'next/navigation';
 import { DashboardEntry } from '@/components/dashboard/DashboardEntry';
-import { getSessionUser } from '@/lib/demo-session';
-import { DEMO_USERS, getUserWorkspaces } from '@/lib/workspaces';
+import { getSessionUser } from '@/lib/auth-server';
+import { getUserWorkspaces } from '@/lib/workspaces';
 
-export default function DashboardEntryPage({
+export const dynamic = 'force-dynamic';
+
+export default async function DashboardEntryPage({
   searchParams,
 }: {
   searchParams?: { denied?: string };
 }) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   const workspaces = user ? getUserWorkspaces(user) : [];
 
   if (user && workspaces.length === 1) {
@@ -17,7 +19,6 @@ export default function DashboardEntryPage({
 
   return (
     <DashboardEntry
-      users={DEMO_USERS}
       user={user}
       workspaces={workspaces}
       denied={searchParams?.denied === '1'}

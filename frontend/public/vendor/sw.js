@@ -1,5 +1,6 @@
 /* LPGINTELLIGENCE Vendor service worker — narrowly scoped to /vendor/. */
-const CACHE = 'lpgintel-vendor-v1';
+const MODE = new URL(self.location.href).searchParams.get('mode') === 'demo' ? 'demo' : 'live';
+const CACHE = `lpgintelligence-${MODE}-v1-vendor`;
 const SCOPE = '/vendor/';
 
 self.addEventListener('install', (event) => {
@@ -19,7 +20,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('lpgintel-vendor-') && key !== CACHE)
+            .filter((key) => key.startsWith(`lpgintelligence-${MODE}-`) && key !== CACHE)
             .map((key) => caches.delete(key)),
         ),
       )

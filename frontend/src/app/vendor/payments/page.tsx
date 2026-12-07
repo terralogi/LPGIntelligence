@@ -5,7 +5,7 @@ import { CheckCircle2, Clock, Smartphone, Wallet } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime, formatKES, formatPhone } from '@/lib/format';
-import { transactions, vendor } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 type Stage = 'ready' | 'waiting';
@@ -13,6 +13,7 @@ type Stage = 'ready' | 'waiting';
 const STEPS = ['Ready', 'Requesting prompt', 'Waiting for payment', 'Verified paid'];
 
 export default function VendorPaymentsPage() {
+  const { transactions, vendor } = usePortalData().data;
   const [amount, setAmount] = useState(String(vendor.balanceKes));
   const [phone, setPhone] = useState(vendor.phone);
   const [stage, setStage] = useState<Stage>('ready');
@@ -98,10 +99,10 @@ export default function VendorPaymentsPage() {
                 Waiting for payment
               </p>
               <p className="mt-1 text-xs">
-                Prompt sent to {formatPhone(phone)} for {formatKES(Number(amount))}. Enter your
-                M-Pesa PIN on your phone — LPGINTELLIGENCE never asks for your PIN.
+                Demo amount {formatKES(Number(amount))} for {formatPhone(phone)}. No M-Pesa
+                prompt is sent and no PIN is requested.
               </p>
-              <p className="mt-1 text-[11px] font-medium">Verification pending · demo only, no charge is made.</p>
+              <p className="mt-1 text-[11px] font-medium">Simulated verification pending · no charge is made.</p>
               <button
                 type="button"
                 onClick={() => setStage('ready')}
@@ -149,7 +150,7 @@ export default function VendorPaymentsPage() {
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-accent-500 text-sm font-bold text-slate-900 hover:bg-accent-400"
               >
                 <Smartphone className="h-4 w-4" aria-hidden />
-                Request M-Pesa prompt
+                Simulate M-Pesa request
               </button>
             </form>
           )}

@@ -1,7 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import { ChevronRight, Flame } from 'lucide-react';
 import type { Order } from '@/lib/mock';
-import { brandById, orderTotal } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { formatKES, formatRelative } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
@@ -14,6 +16,7 @@ export function OrderCard({
   href?: string;
   showVendor?: boolean;
 }) {
+  const { brandById, orderTotal } = usePortalData().data;
   const total = orderTotal(order);
   const cylinders = order.items.reduce((s, i) => s + i.quantity, 0);
 
@@ -72,6 +75,7 @@ export function OrderCard({
 }
 
 export function BrandDot({ brandId }: { brandId: string }) {
+  const { brandById } = usePortalData().data;
   const brand = brandById(brandId);
   return (
     <span

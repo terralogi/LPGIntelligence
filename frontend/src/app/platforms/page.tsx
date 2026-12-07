@@ -11,6 +11,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { AppInstallAction } from '@/components/pwa/AppInstallAction';
+import { ModeBadge } from '@/components/mode/ModeBadge';
 import type { InstallableApp } from '@/lib/pwa-apps';
 
 export const metadata: Metadata = {
@@ -53,7 +54,7 @@ const PLATFORMS: Array<{
     iconTone: 'bg-accent-500 text-slate-900',
     ring: 'ring-accent-200',
     features: ['Route map & checklist', 'Accept / reject orders', 'Truck + depot stock', 'Earnings dashboard'],
-    cta: 'Open driver app',
+    cta: 'Open distributor app',
     app: 'distributor',
   },
   {
@@ -66,7 +67,7 @@ const PLATFORMS: Array<{
     iconTone: 'bg-slate-800 text-white',
     ring: 'ring-slate-200',
     features: ['5 role dashboards', 'Fleet & cylinder map views', 'Compliance reporting', 'Data-dense tables'],
-    cta: 'Sign in to dashboard',
+    cta: 'Sign in to live dashboard',
   },
 ];
 
@@ -94,7 +95,8 @@ export default function PlatformSelectorPage() {
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200 sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
-              Preview build · sample data
+              Authenticated platform
+              <ModeBadge />
             </span>
             <Link href="/" className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               Back to landing

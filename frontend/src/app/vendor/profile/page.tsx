@@ -17,10 +17,11 @@ import {
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { InstallAppCard } from '@/components/pwa/InstallAppCard';
 import { formatPhone } from '@/lib/format';
-import { vendor } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 export default function VendorProfilePage() {
+  const { vendor } = usePortalData().data;
   const [notifications, setNotifications] = useState(true);
   const [language, setLanguage] = useState<'EN' | 'SW'>('EN');
 

@@ -167,25 +167,25 @@ const PLATFORMS: Array<{
     audience: 'For operations teams',
     title: 'Management portal',
     capabilities: ['Role-based dashboards', 'Stock and dispatch', 'Compliance workspace'],
-    status: 'Demo data / preview',
+    status: 'Authenticated workspace',
     href: '/dashboard',
-    cta: 'Explore management portal',
+    cta: 'Sign in to management portal',
   },
 ];
 
 const MANAGEMENT_ROLES = [
-  { label: 'Brand dashboard', href: '/dashboard/brand-manager', note: 'Demo data / preview' },
-  { label: 'Depot dashboard', href: '/dashboard/distributor-manager', note: 'Demo data / preview' },
-  { label: 'Plant dashboard', href: '/dashboard/plant-operator', note: 'Demo data / preview' },
+  { label: 'Brand dashboard', href: '/dashboard', note: 'Authorized users' },
+  { label: 'Depot dashboard', href: '/dashboard', note: 'Authorized users' },
+  { label: 'Plant dashboard', href: '/dashboard', note: 'Authorized users' },
   {
     label: 'EPRA workspace',
     href: '/dashboard/epra-regulator',
-    note: 'Illustrative authorized workflow, not official access',
+    note: 'Approved regulatory access only',
   },
   {
     label: 'Admin workspace',
-    href: '/dashboard/admin',
-    note: 'Demo only; not production admin access',
+    href: '/dashboard',
+    note: 'Platform administrators only',
   },
 ];
 
@@ -231,7 +231,7 @@ const FAQS = [
   },
   {
     q: 'Can I pay using M-Pesa?',
-    a: 'Payment screens are previews. No M-Pesa request, verification or settlement is processed in this demo.',
+    a: 'Payment screens are illustrative. No M-Pesa request, verification or settlement is initiated from the public preview.',
   },
   {
     q: 'Is LPGINTELLIGENCE approved by EPRA?',
@@ -277,18 +277,18 @@ export default function LandingPage() {
                 clearer records.
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
-                <a
-                  href="#platforms"
+                <Link
+                  href="/dashboard"
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-primary-600 px-5 text-sm font-semibold text-white hover:bg-primary-700"
                 >
-                  Explore the apps
+                  Sign in to live system
                   <ArrowRight className="h-4 w-4" aria-hidden />
-                </a>
+                </Link>
                 <a
                   href="#contact"
                   className="inline-flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Talk to our team
+                  Request a demo
                 </a>
               </div>
               <p className="mt-4 text-xs font-medium text-slate-500">
@@ -540,7 +540,7 @@ export default function LandingPage() {
                 ))}
               </ul>
               <p className="mt-2 text-[11px] text-slate-500">
-                Demo links may ask you to choose a demo user before opening a workspace.
+                Workspace access requires an approved account. Ask our team for a guided demo.
               </p>
             </div>
           </div>
@@ -640,21 +640,21 @@ export default function LandingPage() {
               Find your place in the LPGINTELLIGENCE workflow.
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-primary-100 sm:text-base">
-              Explore the previews, then tell us which operational handoff you want to improve.
+              Sign in to your workspace, or ask our team for a guided demo.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-              <a
-                href="#platforms"
+              <Link
+                href="/dashboard"
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-accent-500 px-5 text-sm font-bold text-slate-900 hover:bg-accent-400"
               >
-                Explore the apps
+                Sign in to live system
                 <ArrowRight className="h-4 w-4" aria-hidden />
-              </a>
+              </Link>
               <a
                 href="#contact"
                 className="inline-flex min-h-[48px] items-center rounded-lg border border-white/30 px-5 text-sm font-semibold text-white hover:bg-white/10"
               >
-                Talk to our team
+                Request a demo
               </a>
             </div>
           </div>
