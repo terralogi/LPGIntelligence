@@ -1,42 +1,75 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import {
   ArrowRight,
   Building2,
   Flame,
+  Loader2,
   LogIn,
   ShieldAlert,
-  UserRound,
+  ShieldCheck,
 } from 'lucide-react';
-import { clearDemoUser, setDemoUser } from '@/lib/demo-cookie';
-import type { DemoUser, Workspace } from '@/lib/workspaces';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import type { AuthUser } from '@/lib/auth';
+import type { Workspace } from '@/lib/workspaces';
+
+type BusyKey = 'password' | 'google' | string | null;
 
 export function DashboardEntry({
-  users,
   user,
   workspaces,
   denied,
 }: {
-  users: DemoUser[];
-  user: DemoUser | null;
+  user: AuthUser | null;
   workspaces: Workspace[];
   denied: boolean;
 }) {
-  function continueAs(candidate: DemoUser) {
-    setDemoUser(candidate.id);
-    window.location.assign('/dashboard');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState<BusyKey>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function signIn(path: string, payload: Record<string, unknown>, key: BusyKey) {
+    setBusy(key);
+    setError(null);
+    try {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error ?? 'Sign-in failed.');
+      }
+      window.location.assign('/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign-in failed.');
+      setBusy(null);
+    }
   }
 
-  function switchUser() {
-    clearDemoUser();
-    window.location.assign('/dashboard');
+  async function switchAccount() {
+    setBusy('switch');
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    window.location.assign(user?.isDemo ? '/demo' : '/dashboard');
+  }
+
+  function submitPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!username.trim() || !password) {
+      setError('Enter your username/email and password.');
+      return;
+    }
+    void signIn('/api/auth/login', { username: username.trim(), password }, 'password');
   }
 
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-slate-300 bg-white">
-        <div className="mx-auto flex min-h-[68px] max-w-4xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-[68px] max-w-5xl items-center gap-3 px-4 sm:px-6">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-600 text-white shadow-card">
             <Flame className="h-5 w-5" aria-hidden />
           </span>
@@ -50,7 +83,7 @@ export function DashboardEntry({
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
         {denied ? (
           <div role="alert" className="mb-6 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -58,6 +91,12 @@ export function DashboardEntry({
               You do not have access to that workspace. Choose one of your authorized
               workspaces below.
             </p>
+          </div>
+        ) : null}
+
+        {error ? (
+          <div role="alert" className="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
+            {error}
           </div>
         ) : null}
 
@@ -76,10 +115,11 @@ export function DashboardEntry({
               </div>
               <button
                 type="button"
-                onClick={switchUser}
-                className="min-h-[40px] rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={() => void switchAccount()}
+                disabled={busy !== null}
+                className="min-h-[40px] rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
               >
-                Use a different user
+                {busy === 'switch' ? 'Signing out…' : 'Use a different account'}
               </button>
             </div>
 
@@ -129,65 +169,136 @@ export function DashboardEntry({
             ) : null}
           </section>
         ) : (
-          <section>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden />
-              Demo only · no real authentication
-            </p>
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
-              Sign in to the web portal
-            </h1>
-            <p className="mt-1 max-w-xl text-sm text-slate-500">
-              Pick a demo identity to enter its authorized workspace. Users with one membership
-              go straight in; multi-workspace users choose after signing in.
-            </p>
+          <section className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-float lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)]">
+            <div className="hidden flex-col justify-between bg-primary-800 p-8 text-white lg:flex">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-primary-100 ring-1 ring-inset ring-white/20">
+                  <Flame className="h-3.5 w-3.5" aria-hidden />
+                  Live operations portal
+                </span>
+                <h2 className="mt-6 max-w-sm text-3xl font-extrabold leading-tight tracking-tight">
+                  One workspace for every LPG handoff.
+                </h2>
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-primary-100">
+                  Coordinate orders, stock, dispatch, inspections and compliance with
+                  organization-scoped access and server-backed sessions.
+                </p>
+              </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {users.map((candidate) => (
-                <div
-                  key={candidate.id}
-                  className="flex flex-col rounded-xl border border-slate-300 bg-white p-4 shadow-card"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary-600 text-xs font-bold text-white">
-                      {candidate.initials}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-slate-900">{candidate.name}</p>
-                      <p className="truncate text-[11px] text-slate-500">
-                        {candidate.roleLabel} · {candidate.organization}
-                      </p>
-                    </div>
-                  </div>
+              <ul className="mt-8 space-y-3 text-sm text-primary-50">
+                <li className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
+                  <span>Secure, httpOnly session cookies — no tokens in browser storage.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
+                  <span>Role and organization-scoped workspaces for brands, depots and plants.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
+                  <span>Guided previews are available on request, separate from live operations.</span>
+                </li>
+              </ul>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {candidate.memberships.map((role) => (
-                      <span
-                        key={role}
-                        className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-300"
-                      >
-                        <UserRound className="h-2.5 w-2.5" aria-hidden />
-                        {role.replace(/-/g, ' ')}
-                      </span>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => continueAs(candidate)}
-                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 text-sm font-semibold text-white hover:bg-primary-700"
-                  >
-                    <LogIn className="h-4 w-4" aria-hidden />
-                    Continue as {candidate.name.split(' ')[0]}
-                  </button>
-                </div>
-              ))}
+              <p className="mt-8 text-xs text-primary-200">
+                LPGINTELLIGENCE · LPG distribution coordination for Kenya
+              </p>
             </div>
 
-            <p className="mt-4 text-[11px] text-slate-500">
-              Production sign-in and session handling must be server-backed and use MFA for
-              privileged roles. This demo stores only the selected user id in a cookie.
-            </p>
+            <div className="p-5 sm:p-7">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-700">
+                    Welcome back
+                  </p>
+                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+                    Sign in to your workspace
+                  </h1>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+                    Continue with your approved Google account or your platform credentials.
+                  </p>
+                </div>
+                <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-inset ring-emerald-200 sm:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
+                  Live
+                </span>
+              </div>
+
+              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <h2 className="text-sm font-bold text-slate-900">Continue with Google</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Use the Google account approved for your organization.
+                </p>
+                <div className="mt-3">
+                  <GoogleSignInButton
+                    onCredential={(credential) =>
+                      void signIn('/api/auth/google', { credential }, 'google')
+                    }
+                    onError={setError}
+                    disabled={busy !== null}
+                  />
+                </div>
+              </div>
+
+              <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wide text-slate-400">
+                <span className="h-px flex-1 bg-slate-200" />
+                or use email
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+
+              <form onSubmit={submitPassword} className="space-y-3.5">
+                <div>
+                  <label htmlFor="username" className="block text-xs font-semibold text-slate-700">
+                    Username or email
+                  </label>
+                  <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    placeholder="you@company.co.ke"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    className="mt-1.5 min-h-[46px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="password" className="block text-xs font-semibold text-slate-700">
+                      Password
+                    </label>
+                    <span className="text-[11px] text-slate-400">Contact admin to reset</span>
+                  </div>
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Your password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="mt-1.5 min-h-[46px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy !== null}
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
+                >
+                  {busy === 'password' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <LogIn className="h-4 w-4" aria-hidden />
+                  )}
+                  {busy === 'password' ? 'Signing in…' : 'Sign in to workspace'}
+                </button>
+              </form>
+
+              <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500">
+                Access is approved by your organization administrator. Ask our team about a guided
+                walkthrough if you need one.
+              </p>
+            </div>
           </section>
         )}
       </main>

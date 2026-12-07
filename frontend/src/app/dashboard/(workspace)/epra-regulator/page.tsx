@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Download,
   FileWarning,
@@ -12,15 +14,10 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PageHeading } from '@/components/dashboard/DashboardShell';
 import { DonutChart, TrendAreaChart } from '@/components/ui/charts';
 import { formatNumber } from '@/lib/format';
-import {
-  activeViolations,
-  brandCompliance,
-  regulatorKpis,
-  violationTrend,
-  violationTypes,
-} from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function EpraDashboardPage() {
+  const { activeViolations, brandCompliance, regulatorKpis, violationTrend, violationTypes } = usePortalData().data;
   return (
     <div className="space-y-5">
       <PageHeading

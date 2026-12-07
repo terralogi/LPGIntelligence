@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import {
   BadgeCheck,
@@ -14,9 +16,10 @@ import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { InstallAppCard } from '@/components/pwa/InstallAppCard';
 import { StatCard } from '@/components/ui/Card';
 import { formatKES, formatPhone } from '@/lib/format';
-import { driver } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function DistributorProfilePage() {
+  const { driver } = usePortalData().data;
   return (
     <div>
       <MobileHeader title="Profile" subtitle="Driver account and earnings" />

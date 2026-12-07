@@ -12,3 +12,18 @@ CYLINDER_SIZE_CHOICES = [
 ]
 
 CYLINDER_SIZES = [size for size, _ in CYLINDER_SIZE_CHOICES]
+
+
+# ── Portal roles ──────────────────────────────────────────────────
+# Keep these values in sync with frontend/src/lib/workspaces.ts.
+
+ROLE_CHOICES = [
+    ("brand-manager", "Brand Manager"),
+    ("distributor-manager", "Distributor Manager"),
+    ("plant-operator", "Plant Operator"),
+    ("epra-regulator", "EPRA Regulator"),
+    ("admin", "Administrator"),
+]
+
+ROLE_LABELS = dict(ROLE_CHOICES)
+ROLE_ORDER = [role for role, _ in ROLE_CHOICES]

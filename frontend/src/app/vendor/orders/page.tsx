@@ -6,7 +6,7 @@ import { Plus, Search } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { OrderCard } from '@/components/ui/OrderCard';
 import { EmptyState } from '@/components/ui/States';
-import { brands, vendorOrders } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 const TABS = ['Active', 'Completed', 'Drafts'] as const;
@@ -19,6 +19,7 @@ function matchesTab(status: string, tab: Tab) {
 }
 
 export default function VendorOrdersPage() {
+  const { brands, vendorOrders } = usePortalData().data;
   const [tab, setTab] = useState<Tab>('Active');
   const [brandFilter, setBrandFilter] = useState('all');
   const [query, setQuery] = useState('');

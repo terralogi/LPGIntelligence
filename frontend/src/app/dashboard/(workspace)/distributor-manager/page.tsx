@@ -16,30 +16,34 @@ import { PageHeading } from '@/components/dashboard/DashboardShell';
 import { DonutChart } from '@/components/ui/charts';
 import { DataTable } from '@/components/ui/DataTable';
 import { formatKES, formatNumber } from '@/lib/format';
-import {
-  depotStock,
-  distributorManagerKpis,
-  fleet,
-  fleetSummary,
-  kanbanColumns,
-  orderTotal,
-  paymentsSummary,
-  vendorDirectory,
-  type Order,
-} from '@/lib/mock';
+import type { Order } from '@/lib/mock';
+import type { DemoDataset } from '@/lib/data/provider-types';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 const TABS = ['Orders', 'Dispatch & fleet', 'Depot inventory', 'Vendors', 'Payments'] as const;
 type Tab = (typeof TABS)[number];
 
-type Column = (typeof kanbanColumns)[number];
+type Column = DemoDataset['kanbanColumns'][number];
 
-const PAYMENT_MIX = [
-  { name: 'M-Pesa', value: paymentsSummary.mpesaShare, color: '#34A853' },
-  { name: 'Cash', value: paymentsSummary.cashShare, color: '#F7941D' },
-];
+function paymentMix(summary: DemoDataset['paymentsSummary']) {
+  return [
+    { name: 'M-Pesa', value: summary.mpesaShare, color: '#34A853' },
+    { name: 'Cash', value: summary.cashShare, color: '#F7941D' },
+  ];
+}
 
 export default function DistributorManagerPage() {
+  const {
+    depotStock,
+    distributorManagerKpis,
+    fleet,
+    fleetSummary,
+    kanbanColumns,
+    paymentsSummary,
+    vendorDirectory,
+  } = usePortalData().data;
+  const PAYMENT_MIX = paymentMix(paymentsSummary);
   const [tab, setTab] = useState<Tab>('Orders');
   const [columns, setColumns] = useState<Column[]>(kanbanColumns);
 
@@ -135,7 +139,7 @@ export default function DistributorManagerPage() {
           <CardHeader title="Fleet" subtitle="Load, status and deliveries" />
           <DataTable
             caption="Fleet management"
-            keyOf={(r: (typeof fleet)[number]) => r.id}
+            keyOf={(r: DemoDataset['fleet'][number]) => r.id}
             rows={fleet}
             columns={[
               { key: 'driver', header: 'Driver', render: (r) => (
@@ -202,7 +206,7 @@ export default function DistributorManagerPage() {
           <CardHeader title="Depot inventory" subtitle="Full, empty and quarantined stock by brand and size" />
           <DataTable
             caption="Depot inventory"
-            keyOf={(r: (typeof depotStock)[number]) => `${r.brandId}-${r.size}`}
+            keyOf={(r: DemoDataset['depotStock'][number]) => `${r.brandId}-${r.size}`}
             rows={depotStock}
             columns={[
               { key: 'brand', header: 'Brand', render: (r) => (
@@ -225,7 +229,7 @@ export default function DistributorManagerPage() {
           <CardHeader title="Vendors" subtitle={`${vendorDirectory.length} active vendors`} />
           <DataTable
             caption="Vendor list"
-            keyOf={(r: (typeof vendorDirectory)[number]) => r.id}
+            keyOf={(r: DemoDataset['vendorDirectory'][number]) => r.id}
             rows={vendorDirectory}
             columns={[
               { key: 'name', header: 'Vendor', render: (r) => (
@@ -272,6 +276,7 @@ export default function DistributorManagerPage() {
 }
 
 function KanbanCard({ order, columnId }: { order: Order; columnId: string }) {
+  const { orderTotal } = usePortalData().data;
   const cylinders = order.items.reduce((s, i) => s + i.quantity, 0);
   return (
     <div

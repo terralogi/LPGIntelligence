@@ -11,12 +11,13 @@ import {
 } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { brandById, cylinders } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 type Action = 'sold' | 'empty' | 'damaged';
 
 export default function VendorScanPage() {
+  const { brandById, cylinders } = usePortalData().data;
   const [scanning, setScanning] = useState(true);
   const [manual, setManual] = useState('');
   const [result, setResult] = useState<Action | null>(null);

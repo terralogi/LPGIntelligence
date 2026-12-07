@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Flame, Menu, X } from 'lucide-react';
+import { ModeBadge } from '@/components/mode/ModeBadge';
 
 const NAV = [
   { href: '#how-it-works', label: 'How it works' },
@@ -30,8 +31,9 @@ export function LandingHeader() {
             <Flame className="h-5 w-5" aria-hidden />
           </span>
           <span className="leading-tight">
-            <span className="block text-sm font-extrabold tracking-tight text-slate-900">
+            <span className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-slate-900">
               LPGINTELLIGENCE
+              <ModeBadge />
             </span>
             <span className="block text-[11px] text-slate-500">LPG coordination · Kenya</span>
           </span>
@@ -50,18 +52,18 @@ export function LandingHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <a
-            href="#platforms"
-            className="hidden min-h-[44px] items-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 sm:inline-flex"
-          >
-            Explore the apps
-          </a>
           <Link
             href="/dashboard"
+            className="hidden min-h-[44px] items-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 sm:inline-flex"
+          >
+            Sign in
+          </Link>
+          <a
+            href="#contact"
             className="hidden min-h-[44px] items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
           >
-            Demo portal
-          </Link>
+            Request a demo
+          </a>
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -90,20 +92,20 @@ export function LandingHeader() {
             ))}
           </nav>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <a
-              href="#platforms"
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"
-            >
-              Explore the apps
-            </a>
             <Link
               href="/dashboard"
               onClick={() => setOpen(false)}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"
+            >
+              Sign in
+            </Link>
+            <a
+              href="#contact"
+              onClick={() => setOpen(false)}
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Demo portal
-            </Link>
+              Request a demo
+            </a>
           </div>
         </div>
       ) : null}

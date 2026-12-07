@@ -65,3 +65,20 @@ button {
     linear-gradient(90deg, rgba(27, 69, 120, 0.08) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+/* Demo print watermark — live mode never gets this marker. */
+@media print {
+  html[data-app-mode='demo'] body::after {
+    content: 'DEMO — SAMPLE DATA ONLY';
+    position: fixed;
+    inset: 45% 0 auto 0;
+    text-align: center;
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: rgb(146 64 14 / 0.22);
+    transform: rotate(-24deg);
+    pointer-events: none;
+    z-index: 9999;
+  }
+}

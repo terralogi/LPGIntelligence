@@ -16,31 +16,34 @@ import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PageHeading } from '@/components/dashboard/DashboardShell';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import {
-  adminKpis,
-  adminOrganizations as seedOrganizations,
-  adminUsers as seedUsers,
-  auditLogs as seedLogs,
-  pendingApprovals as seedApprovals,
-  systemHealth,
-  type AdminOrganization,
-} from '@/lib/mock';
+import type { AdminOrganization } from '@/lib/mock';
+import type { DemoDataset } from '@/lib/data/provider-types';
+import { usePortalData } from '@/lib/data/DataProvider';
+import { DEMO_STORAGE_PREFIX } from '@/lib/app-mode';
 import { cn } from '@/lib/cn';
 
 const TABS = ['Organizations', 'Users & access', 'Audit logs', 'Integrations & health'] as const;
 type Tab = (typeof TABS)[number];
 
-type Approval = (typeof seedApprovals)[number];
-type AdminUserRow = (typeof seedUsers)[number];
-type AuditRow = (typeof seedLogs)[number];
+type Approval = DemoDataset['pendingApprovals'][number];
+type AdminUserRow = DemoDataset['adminUsers'][number];
+type AuditRow = DemoDataset['auditLogs'][number];
 
-const STORAGE_KEY = 'lpgintel.admin.state';
+const STORAGE_KEY = `${DEMO_STORAGE_PREFIX}admin.state`;
 
 function newId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 export default function AdminPanelPage() {
+  const {
+    adminKpis,
+    adminOrganizations: seedOrganizations,
+    adminUsers: seedUsers,
+    auditLogs: seedLogs,
+    pendingApprovals: seedApprovals,
+    systemHealth,
+  } = usePortalData().data;
   const [tab, setTab] = useState<Tab>('Organizations');
   const [approvals, setApprovals] = useState<Approval[]>(seedApprovals);
   const [organizations, setOrganizations] = useState<AdminOrganization[]>(seedOrganizations);
@@ -387,7 +390,7 @@ export default function AdminPanelPage() {
           <CardHeader title="Integrations & health" subtitle="Sample service signals — not a live monitoring feed" icon={<Server className="h-4 w-4" aria-hidden />} />
           <DataTable
             caption="System health"
-            keyOf={(r: (typeof systemHealth)[number]) => r.id}
+            keyOf={(r: DemoDataset['systemHealth'][number]) => r.id}
             rows={systemHealth}
             columns={[
               { key: 'service', header: 'Service', render: (r) => <span className="text-sm font-medium text-slate-900">{r.service}</span> },

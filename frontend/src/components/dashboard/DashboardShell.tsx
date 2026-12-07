@@ -12,12 +12,14 @@ import {
   Menu,
   Search,
   ShieldAlert,
+  UsersRound,
   X,
 } from 'lucide-react';
-import { clearDemoUser } from '@/lib/demo-cookie';
+import type { AuthUser } from '@/lib/auth';
+import { ModeBadge } from '@/components/mode/ModeBadge';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import {
   roleFromPathname,
-  type DemoUser,
   type Workspace,
 } from '@/lib/workspaces';
 import { cn } from '@/lib/cn';
@@ -27,7 +29,7 @@ export function DashboardShell({
   workspaces,
   children,
 }: {
-  user: DemoUser;
+  user: AuthUser;
   workspaces: Workspace[];
   children: React.ReactNode;
 }) {
@@ -38,14 +40,20 @@ export function DashboardShell({
   const activeRole = roleFromPathname(pathname);
   const activeWorkspace = workspaces.find((item) => item.id === activeRole) ?? null;
   const [activeNav, setActiveNav] = useState('Overview');
+  const { isDemo } = useAppMode();
 
   useEffect(() => {
     setActiveNav(activeWorkspace?.nav[0]?.label ?? 'Overview');
   }, [activeWorkspace?.id]);
 
-  function switchUser() {
-    clearDemoUser();
+  async function switchUser() {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     window.location.assign('/dashboard');
+  }
+
+  async function switchDemoUser() {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    window.location.assign('/demo');
   }
 
   if (!activeWorkspace) {
@@ -74,7 +82,10 @@ export function DashboardShell({
         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
           Your workspace
         </p>
-        <p className="mt-0.5 text-sm font-semibold text-slate-900">{activeWorkspace.title}</p>
+        <div className="mt-0.5 flex items-center gap-1.5">
+          <p className="text-sm font-semibold text-slate-900">{activeWorkspace.title}</p>
+          <ModeBadge />
+        </div>
         <p className="text-[11px] text-slate-500">{activeWorkspace.organization}</p>
         <span className="mt-1.5 inline-flex rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-300">
           {activeWorkspace.scope}
@@ -121,13 +132,23 @@ export function DashboardShell({
           <Building2 className="h-4 w-4" aria-hidden />
           All platforms
         </Link>
+        {isDemo ? (
+          <button
+            type="button"
+            onClick={() => void switchDemoUser()}
+            className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-3 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <UsersRound className="h-4 w-4" aria-hidden />
+            Switch demo user
+          </button>
+        ) : null}
         <button
           type="button"
-          onClick={switchUser}
+          onClick={() => void switchUser()}
           className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-3 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900"
         >
           <LogOut className="h-4 w-4" aria-hidden />
-          Switch demo user
+          Sign out
         </button>
       </div>
     </>
@@ -181,8 +202,11 @@ export function DashboardShell({
               </button>
               <div className="hidden min-w-0 sm:block">
                 <p className="text-[11px] text-slate-400">Workspace</p>
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {activeWorkspace.title} · {activeWorkspace.organization}
+                <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-slate-900">
+                  <span className="truncate">
+                    {activeWorkspace.title} · {activeWorkspace.organization}
+                  </span>
+                  <ModeBadge />
                 </p>
               </div>
 
@@ -260,13 +284,23 @@ export function DashboardShell({
                         Switch workspace
                       </button>
                     ) : null}
+                    {isDemo ? (
+                      <button
+                        type="button"
+                        onClick={() => void switchDemoUser()}
+                        className="flex min-h-[36px] w-full items-center gap-2 rounded-md px-2 text-xs text-slate-700 hover:bg-slate-100"
+                      >
+                        <UsersRound className="h-3.5 w-3.5" aria-hidden />
+                        Switch demo user
+                      </button>
+                    ) : null}
                     <button
                       type="button"
-                      onClick={switchUser}
+                      onClick={() => void switchUser()}
                       className="flex min-h-[36px] w-full items-center gap-2 rounded-md px-2 text-xs text-slate-700 hover:bg-slate-100"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden />
-                      Switch demo user
+                      Sign out
                     </button>
                   </div>
                 </details>
@@ -288,7 +322,7 @@ function AccessDenied({
   workspaces,
   onSwitchUser,
 }: {
-  user: DemoUser;
+  user: AuthUser;
   workspaces: Workspace[];
   onSwitchUser: () => void;
 }) {
@@ -332,7 +366,7 @@ function AccessDenied({
             onClick={onSwitchUser}
             className="mt-4 min-h-[44px] w-full rounded-lg bg-primary-600 text-sm font-semibold text-white hover:bg-primary-700"
           >
-            Switch demo user
+            Sign in with a different account
           </button>
         </div>
       </main>

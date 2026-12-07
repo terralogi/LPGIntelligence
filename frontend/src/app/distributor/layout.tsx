@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { DistributorShell } from '@/components/mobile/DistributorShell';
+import { LiveNotConnected } from '@/components/mode/LiveNotConnected';
+import { getAppMode } from '@/lib/app-mode-server';
 
 export const metadata: Metadata = {
   title: {
@@ -24,5 +26,6 @@ export const viewport: Viewport = {
 };
 
 export default function DistributorLayout({ children }: { children: React.ReactNode }) {
+  if (getAppMode() === 'live') return <LiveNotConnected area="distributor app" />;
   return <DistributorShell>{children}</DistributorShell>;
 }

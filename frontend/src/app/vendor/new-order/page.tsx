@@ -12,13 +12,15 @@ import {
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { CylinderStepper } from '@/components/ui/CylinderStepper';
 import { formatKES } from '@/lib/format';
-import { CYLINDER_SIZES, brands, type CylinderSize } from '@/lib/mock';
+import type { CylinderSize } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 const STEPS = ['Brand', 'Cylinders', 'Delivery', 'Confirm'];
 type Preference = 'ASAP' | 'Tomorrow' | 'Scheduled';
 
 export default function NewOrderPage() {
+  const { CYLINDER_SIZES, brands } = usePortalData().data;
   const [step, setStep] = useState(0);
   const [brandId, setBrandId] = useState('');
   const [qty, setQty] = useState<Record<CylinderSize, number>>({

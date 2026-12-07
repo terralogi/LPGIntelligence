@@ -12,12 +12,13 @@ import {
   Store,
   Truck,
 } from 'lucide-react';
-import { brands } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 const STEPS = ['Welcome', 'Verify phone', 'Shop setup', 'Brands'];
 
 export default function VendorOnboardingPage() {
+  const { brands } = usePortalData().data;
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [phone, setPhone] = useState('');

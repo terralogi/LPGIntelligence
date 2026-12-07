@@ -47,17 +47,44 @@ npm run dev                  # http://localhost:3000
 | | `/dashboard/epra-regulator` | Compliance, violations, reports (read-only) |
 | | `/dashboard/admin` | Users, approvals, audit logs, system health |
 
-### Workspace access (demo)
+### Demo and live modes
 
-`/dashboard` is the portal entry. It lists demo identities; users with a single membership
-are sent straight to their workspace, while multi-workspace users choose one. Each workspace
-has its own role-scoped navigation and organization scope.
+`APP_MODE` selects the operating mode (`demo` or `live`). Development defaults to demo;
+production defaults to live. Demo mode shows a persistent banner, a Demo badge in
+workspace/app headers, and a Reset demo action. Demo browser data uses the isolated
+`lpgintelligence:demo:v1:` namespace. Live mode never shows demo fixtures: prototype
+vendor, distributor, customer and workspace screens render an honest “not connected in
+this build” state until their live backend contracts are wired. Per-session mode is stored
+in the `lpgintel.mode` cookie by the auth routes.
 
-- Demo users live in `src/lib/workspaces.ts` (e.g. Amina · Brand, Samuel · Depot,
-  Aisha · Plant, Daniel · EPRA, Grace · Admin, Peter · Brand + Depot).
-- Session is a demo cookie (`lpgintel.demo_user`); no real auth.
-- `src/middleware.ts` blocks unauthorized deep links and redirects to `/dashboard`.
-- `DashboardShell` only renders the active user's workspace nav and organization.
+Demo identities live at `/demo`. `/dashboard` is the live sign-in and workspace chooser,
+and does not list demo accounts.
+
+### Data provider boundary
+
+Screens read data through `PortalDataProvider` / `usePortalData()` in `src/lib/data/`.
+`demo-provider.ts` is the only module that imports the deterministic fixtures in
+`src/lib/mock.ts`; `live-provider.ts` imports no fixture values and fails loudly when a
+live repository is not connected. Prototype screens are gated behind live-mode guards, so
+sample records are never presented as live data.
+
+### Authentication and workspace access
+
+`/dashboard` is the portal entry. Users sign in with Google, a username/password,
+or one of the clearly labelled demo accounts. Users with a single membership are sent
+straight to their workspace; multi-workspace users choose one after signing in.
+
+- Django issues a JWT; Next.js stores it in an httpOnly `lpgintel.token` cookie.
+- Browser GraphQL calls go through the same-origin `/api/graphql` proxy, which adds
+  the `Authorization: JWT ...` header server-side.
+- `src/middleware.ts` blocks unauthenticated workspace deep links; the workspace
+  layout verifies the active role against the backend `me` membership list.
+- Demo identities are demo-only data served by Django (`DEMO_MODE`) and rendered by
+  the separate `DemoAccountsPanel`; the panel disappears entirely when the backend
+  does not expose demo accounts. Google sign-in needs `GOOGLE_OAUTH_CLIENT_IDS` on
+  Django and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` on the frontend.
+- Workspace UI definitions still live in `src/lib/workspaces.ts`; backend
+  memberships decide which ones a user may open.
 
 ### Responsive PWA shell
 

@@ -6,13 +6,15 @@ import { ArrowRight, CheckCircle2, Info, MapPin, Package, ShieldCheck } from 'lu
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { CylinderStepper } from '@/components/ui/CylinderStepper';
 import { formatKES } from '@/lib/format';
-import { CYLINDER_SIZES, brands, type CylinderSize } from '@/lib/mock';
+import type { CylinderSize } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 const LOCATIONS = ['Karen', 'Kilimani', 'Westlands', 'Ngong Road', 'Mombasa Road'];
 const DELIVERY_FEE = 300;
 
 export default function CustomerOnboardingPage() {
+  const { CYLINDER_SIZES, brands } = usePortalData().data;
   const [location, setLocation] = useState('Karen');
   const [brandId, setBrandId] = useState('rubis');
   const [size, setSize] = useState<CylinderSize>('13kg');

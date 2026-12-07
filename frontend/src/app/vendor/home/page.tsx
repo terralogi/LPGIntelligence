@@ -18,9 +18,10 @@ import { OrderCard } from '@/components/ui/OrderCard';
 import { StockCard } from '@/components/ui/StockCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatKES } from '@/lib/format';
-import { brandById, vendor, vendorOrders, vendorStock } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function VendorHomePage() {
+  const { brandById, vendor, vendorOrders, vendorStock } = usePortalData().data;
   const lowStock = vendorStock.filter((s) => s.full <= 4);
   const incoming = vendorOrders.find((o) => o.status === 'in_transit');
   const recent = vendorOrders.slice(0, 3);

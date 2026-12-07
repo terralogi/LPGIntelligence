@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Clock,
   Download,
@@ -12,16 +14,10 @@ import { DataTable } from '@/components/ui/DataTable';
 import { PageHeading } from '@/components/dashboard/DashboardShell';
 import { DonutChart, GroupedBarChart, TrendAreaChart } from '@/components/ui/charts';
 import { formatKES, formatNumber } from '@/lib/format';
-import {
-  brandManagerKpis,
-  cylinderMapMarkers,
-  monthlyRevenue,
-  regionalDistribution,
-  sizeDistribution,
-  topDistributors,
-} from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function BrandManagerPage() {
+  const { brandManagerKpis, cylinderMapMarkers, monthlyRevenue, regionalDistribution, sizeDistribution, topDistributors } = usePortalData().data;
   return (
     <div className="space-y-5">
       <PageHeading

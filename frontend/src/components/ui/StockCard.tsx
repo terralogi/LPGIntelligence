@@ -1,6 +1,8 @@
+'use client';
+
 import { Flame } from 'lucide-react';
 import type { Brand, CylinderSize } from '@/lib/mock';
-import { brandById } from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
 export function StockCard({
@@ -16,6 +18,7 @@ export function StockCard({
   empty: number;
   quarantined?: number;
 }) {
+  const { brandById } = usePortalData().data;
   const brand: Brand | undefined = brandById(brandId);
   const low = full <= 4;
   return (

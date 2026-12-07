@@ -1,9 +1,9 @@
 /**
- * Kenyan market sample data.
+ * Deterministic demo fixtures for the Kenyan LPG workflows.
  *
- * Screens use this where the GraphQL backend has no endpoint yet. Existing
- * queries remain in `lib/queries.ts` so live data can be swapped in per screen
- * without touching the presentation layer.
+ * This module is a demonstration-data source only. Runtime screens access it
+ * through `lib/data/demo-provider.ts`; live-provider modules must never import
+ * these values. Mock Local Storage keys use the versioned demo namespace.
  */
 
 export type CylinderSize = '3kg' | '6kg' | '13kg' | '26.5kg' | '48kg';

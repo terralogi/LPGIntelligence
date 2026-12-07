@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Activity,
   ClipboardCheck,
@@ -12,15 +14,10 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PageHeading } from '@/components/dashboard/DashboardShell';
 import { GroupedBarChart, TrendAreaChart } from '@/components/ui/charts';
 import { formatNumber } from '@/lib/format';
-import {
-  capacitySeries,
-  inspections,
-  plantKpis,
-  refillQueue,
-  weeklyProduction,
-} from '@/lib/mock';
+import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function PlantOperatorPage() {
+  const { capacitySeries, inspections, plantKpis, refillQueue, weeklyProduction } = usePortalData().data;
   return (
     <div className="space-y-5">
       <PageHeading

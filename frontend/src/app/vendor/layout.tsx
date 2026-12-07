@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { VendorShell } from '@/components/mobile/VendorShell';
+import { LiveNotConnected } from '@/components/mode/LiveNotConnected';
+import { getAppMode } from '@/lib/app-mode-server';
 
 export const metadata: Metadata = {
   title: {
@@ -24,5 +26,6 @@ export const viewport: Viewport = {
 };
 
 export default function VendorLayout({ children }: { children: React.ReactNode }) {
+  if (getAppMode() === 'live') return <LiveNotConnected area="vendor app" />;
   return <VendorShell>{children}</VendorShell>;
 }
