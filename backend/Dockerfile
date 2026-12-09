@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Create required directories
-RUN mkdir -p /app/logs /app/staticfiles
+RUN mkdir -p /app/logs /app/static /app/staticfiles /app/media
 
 EXPOSE 8000
 

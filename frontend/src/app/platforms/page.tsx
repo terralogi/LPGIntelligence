@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Smartphone,
   Truck,
+  Users,
 } from 'lucide-react';
 import { AppInstallAction } from '@/components/pwa/AppInstallAction';
 import { ModeBadge } from '@/components/mode/ModeBadge';
@@ -16,7 +17,7 @@ import type { InstallableApp } from '@/lib/pwa-apps';
 
 export const metadata: Metadata = {
   title: 'Platforms',
-  description: 'Explore the LPGINTELLIGENCE vendor, distributor and management platform previews.',
+  description: 'Explore the LPGINTELLIGENCE customer, vendor, distributor and management platforms.',
 };
 
 const PLATFORMS: Array<{
@@ -28,25 +29,40 @@ const PLATFORMS: Array<{
   iconTone: string;
   ring: string;
   features: string[];
+  modules: string;
   cta: string;
   app?: InstallableApp;
 }> = [
   {
+    href: '/customer/onboarding',
+    eyebrow: 'Available',
+    title: 'Customer app',
+    description:
+      'Customers order LPG, compare cylinder sizes and follow delivery from their phone.',
+    icon: Users,
+    iconTone: 'bg-primary-600 text-white',
+    ring: 'ring-primary-200',
+    features: ['Order cylinders', 'Compare sizes', 'Follow delivery'],
+    modules: 'Customer ordering',
+    cta: 'Open customer app',
+  },
+  {
     href: '/vendor/onboarding',
-    eyebrow: 'Platform 1',
+    eyebrow: 'Available',
     title: 'Vendor PWA',
     description:
-      'Gas shop owners order stock, track deliveries and manage cylinders on any Android phone.',
+      'Gas shop owners manage stock, orders and cylinder records from a live signed-in workspace.',
     icon: Smartphone,
     iconTone: 'bg-primary-600 text-white',
     ring: 'ring-primary-200',
-    features: ['4-step onboarding + OTP', 'Multi-brand ordering', 'M-Pesa payments', 'QR cylinder scanning'],
-    cta: 'Open vendor app',
+    features: ['Live stock & ordering', 'Multi-brand ordering', 'M-Pesa-ready payments', 'QR cylinder lookup'],
+    modules: 'RetailConnect',
+    cta: 'Get started',
     app: 'vendor',
   },
   {
     href: '/distributor/routes',
-    eyebrow: 'Platform 2',
+    eyebrow: 'Available',
     title: 'Distributor PWA',
     description:
       'Drivers run optimised routes, capture proof of delivery and keep truck stock accurate.',
@@ -54,20 +70,22 @@ const PLATFORMS: Array<{
     iconTone: 'bg-accent-500 text-slate-900',
     ring: 'ring-accent-200',
     features: ['Route map & checklist', 'Accept / reject orders', 'Truck + depot stock', 'Earnings dashboard'],
+    modules: 'DistributorOS',
     cta: 'Open distributor app',
     app: 'distributor',
   },
   {
     href: '/dashboard',
-    eyebrow: 'Platform 3',
+    eyebrow: 'Invite only',
     title: 'Web Dashboard',
     description:
-      'Role-based command centre for brands, distributors, plants, EPRA and platform admins.',
+      'Authenticated command centre for brands, distributors, plants, EPRA and platform admins.',
     icon: LayoutDashboard,
     iconTone: 'bg-slate-800 text-white',
     ring: 'ring-slate-200',
     features: ['5 role dashboards', 'Fleet & cylinder map views', 'Compliance reporting', 'Data-dense tables'],
-    cta: 'Sign in to live dashboard',
+    modules: 'CylinderControl · ComplianceDesk · Filling Plant App · Super Admin',
+    cta: 'Sign in to dashboard',
   },
 ];
 
@@ -116,13 +134,13 @@ export default function PlatformSelectorPage() {
             <span className="text-primary-600">Every cylinder accounted for.</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
-            Vendor ordering, distributor delivery and regulator-grade compliance in a single
-            Kenyan LPG network. Pick a surface to explore — mobile-first where it matters,
-            data-dense where it counts.
+            Customer ordering, vendor stock, distributor delivery and regulator-grade
+            compliance in a single Kenyan LPG network. Open an app, or sign in to an
+            approved workspace.
           </p>
         </section>
 
-        <section aria-label="Platforms" className="mt-8 grid gap-4 lg:grid-cols-3">
+        <section aria-label="Platforms" className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {PLATFORMS.map((platform) => {
             const Icon = platform.icon;
             return (
@@ -155,6 +173,9 @@ export default function PlatformSelectorPage() {
                       </li>
                     ))}
                   </ul>
+                  <p className="mt-3 text-[11px] font-medium text-slate-500">
+                    Includes: {platform.modules}
+                  </p>
                 </Link>
                 <div className="mt-5 flex gap-2 px-5 pb-5">
                   <Link

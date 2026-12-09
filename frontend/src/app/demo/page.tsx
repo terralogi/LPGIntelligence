@@ -28,7 +28,7 @@ const PREVIEWS = [
   {
     href: '/api/demo/enter?next=/vendor/onboarding',
     title: 'Vendor PWA',
-    description: 'Preview stock ordering and cylinder records for a gas shop.',
+    description: 'Explore the demo vendor app, or sign in for the live vendor workspace.',
     icon: Store,
   },
   {
@@ -170,8 +170,8 @@ export default async function DemoPage() {
         <section className="mt-8">
           <h2 className="text-sm font-bold text-slate-900">Demo app previews</h2>
           <p className="mt-1 text-xs text-slate-500">
-            These previews contain fictional records only. Live deployments may show an
-            honest “not connected” state instead.
+            These previews contain fictional records only. The vendor app also has a live
+            signed-in mode; other live surfaces still show an honest “not connected” state.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {PREVIEWS.map((preview) => {
@@ -195,6 +195,11 @@ export default async function DemoPage() {
               );
             })}
           </div>
+          <p className="mt-3 text-[11px] text-slate-500">
+            Module coverage: RetailConnect (vendor), DistributorOS (distributor),
+            CylinderControl, ComplianceDesk, Filling Plant App and Super Admin (management
+            workspaces). Data &amp; Intelligence is planned.
+          </p>
         </section>
       </main>
     </div>

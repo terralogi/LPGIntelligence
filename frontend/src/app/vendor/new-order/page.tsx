@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { useMutation } from '@apollo/client';
 import {
   CalendarDays,
   CheckCircle2,
@@ -11,22 +12,45 @@ import {
 } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { CylinderStepper } from '@/components/ui/CylinderStepper';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { formatKES } from '@/lib/format';
 import type { CylinderSize } from '@/lib/mock';
 import { usePortalData } from '@/lib/data/DataProvider';
+import {
+  CREATE_ORDER_MUTATION,
+  type CreateOrderResult,
+} from '@/lib/data/vendor-live';
 import { cn } from '@/lib/cn';
 
 const STEPS = ['Brand', 'Cylinders', 'Delivery', 'Confirm'];
 type Preference = 'ASAP' | 'Tomorrow' | 'Scheduled';
 
+function startingPrice(prices: Record<CylinderSize, number>) {
+  const values = Object.values(prices).filter((value) => value > 0);
+  return values.length ? Math.min(...values) : 0;
+}
+
+function isoDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export default function NewOrderPage() {
-  const { CYLINDER_SIZES, brands } = usePortalData().data;
+  const { CYLINDER_SIZES, brands, vendor } = usePortalData().data;
+  const { mode } = useAppMode();
+  const [createOrder, { loading: submitting }] = useMutation<CreateOrderResult>(
+    CREATE_ORDER_MUTATION,
+    { refetchQueries: ['VendorLive'] },
+  );
   const [step, setStep] = useState(0);
   const [brandId, setBrandId] = useState('');
   const [qty, setQty] = useState<Record<CylinderSize, number>>({
     '3kg': 0,
     '6kg': 0,
     '13kg': 0,
+    '22kg': 0,
     '26.5kg': 0,
     '48kg': 0,
   });
@@ -35,6 +59,9 @@ export default function NewOrderPage() {
   const [scheduledFor, setScheduledFor] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
+  const [placedOrderNumber, setPlacedOrderNumber] = useState<string | null>(
+    null,
+  );
 
   const brand = brands.find((b) => b.id === brandId);
   const lines = useMemo(
@@ -45,19 +72,52 @@ export default function NewOrderPage() {
         unitPriceKes: brand?.prices[size] ?? 0,
         lineTotalKes: (brand?.prices[size] ?? 0) * qty[size],
       })),
-    [qty, brand],
+    [qty, brand, CYLINDER_SIZES],
   );
   const total = lines.reduce((sum, l) => sum + l.lineTotalKes, 0);
   const cylinders = lines.reduce((sum, l) => sum + l.quantity, 0);
 
-  function next() {
+  async function next() {
     setError(null);
+    if (submitting) return;
     if (step === 0 && !brandId) return setError('Choose a brand to continue.');
     if (step === 1 && cylinders === 0) return setError('Add at least one cylinder.');
     if (step === 2 && preference === 'Scheduled' && !scheduledFor)
       return setError('Pick a delivery date.');
     if (step === 3) {
-      setPlaced(true);
+      if (mode === 'demo') {
+        setPlaced(true);
+        return;
+      }
+      if (!brand) return setError('Choose a brand to continue.');
+      const deliveryDate =
+        preference === 'Scheduled'
+          ? scheduledFor
+          : isoDate(
+              new Date(
+                Date.now() +
+                  (preference === 'Tomorrow' ? 24 * 60 * 60 * 1000 : 0),
+              ),
+            );
+      try {
+        const { data: result } = await createOrder({
+          variables: {
+            vendorId: vendor.id,
+            preferredDeliveryDate: deliveryDate,
+            items: lines.map((line) => ({
+              brandId: brand.id,
+              cylinderSize: line.size,
+              quantity: line.quantity,
+            })),
+          },
+        });
+        setPlacedOrderNumber(result?.createOrder?.order?.orderNumber ?? null);
+        setPlaced(true);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Could not place the order.',
+        );
+      }
       return;
     }
     setStep((s) => Math.min(3, s + 1));
@@ -71,8 +131,9 @@ export default function NewOrderPage() {
         </span>
         <h1 className="mt-5 text-2xl font-extrabold">Order submitted</h1>
         <p className="mt-2 max-w-xs text-sm text-primary-100">
-          Demo only — no order was sent to a distributor. In production, an SMS confirms when
-          the driver is on the way.
+          {mode === 'live'
+            ? `Order ${placedOrderNumber ?? ''} received. A distributor will confirm it shortly.`
+            : 'Demo only — no order was sent to a distributor. In production, an SMS confirms when the driver is on the way.'}
         </p>
         <p className="mt-4 text-3xl font-extrabold tabular-nums">{formatKES(total)}</p>
         <p className="text-xs text-primary-100">{cylinders} cylinder(s) · {brand?.name}</p>
@@ -137,7 +198,7 @@ export default function NewOrderPage() {
                     <span>
                       <span className="block text-xs font-bold text-slate-900">{b.name}</span>
                       <span className="block text-[11px] text-slate-500">
-                        from {formatKES(b.prices['6kg'])}
+                        from {formatKES(startingPrice(b.prices))}
                       </span>
                     </span>
                   </button>
@@ -155,7 +216,9 @@ export default function NewOrderPage() {
               {brand?.name} · refill prices in KES
             </p>
             <div className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
-              {CYLINDER_SIZES.map((size) => (
+              {CYLINDER_SIZES.filter(
+                (size) => (brand?.prices[size] ?? 0) > 0,
+              ).map((size) => (
                 <div key={size} className="flex items-center justify-between gap-2 px-3 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-900">{size}</p>
@@ -274,7 +337,9 @@ export default function NewOrderPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">Deliver to</dt>
-                <dd className="font-medium text-slate-800">Wanjiku Gas Point, Ngong Road</dd>
+                <dd className="font-medium text-slate-800">
+                  {vendor.name}, {vendor.location}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">Empty cylinders offered</dt>
@@ -292,7 +357,7 @@ export default function NewOrderPage() {
                   .map((l) => `• ${l.quantity}x ${brand?.name} ${l.size} refill`)
                   .join('\n')}\nEmpty cylinders offered: ${empties}\nTotal: ${formatKES(total)}\nDelivery: ${
                   preference === 'Scheduled' ? scheduledFor : preference
-                }\nShop: Wanjiku Gas Point, Ngong Road`,
+                }\nShop: ${vendor.name}, ${vendor.location}`,
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -324,10 +389,15 @@ export default function NewOrderPage() {
           ) : null}
           <button
             type="button"
-            onClick={next}
-            className="min-h-[48px] flex-1 rounded-lg bg-accent-500 text-sm font-bold text-slate-900 hover:bg-accent-400"
+            onClick={() => void next()}
+            disabled={submitting}
+            className="min-h-[48px] flex-1 rounded-lg bg-accent-500 text-sm font-bold text-slate-900 hover:bg-accent-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {step === 3 ? `Place order · ${formatKES(total)}` : 'Continue'}
+            {submitting
+              ? 'Placing order…'
+              : step === 3
+                ? `Place order · ${formatKES(total)}`
+                : 'Continue'}
           </button>
         </div>
       </div>

@@ -174,29 +174,29 @@ export function DashboardEntry({
               <div>
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-primary-100 ring-1 ring-inset ring-white/20">
                   <Flame className="h-3.5 w-3.5" aria-hidden />
-                  Live operations portal
+                  LPG operations portal
                 </span>
                 <h2 className="mt-6 max-w-sm text-3xl font-extrabold leading-tight tracking-tight">
-                  One workspace for every LPG handoff.
+                  Run your LPG operations from one workspace.
                 </h2>
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-primary-100">
-                  Coordinate orders, stock, dispatch, inspections and compliance with
-                  organization-scoped access and server-backed sessions.
+                  Orders, stock, dispatch, inspections and compliance — connected for your
+                  team.
                 </p>
               </div>
 
               <ul className="mt-8 space-y-3 text-sm text-primary-50">
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-                  <span>Secure, httpOnly session cookies — no tokens in browser storage.</span>
+                  <span>Sign in with your approved Google account or platform credentials.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-                  <span>Role and organization-scoped workspaces for brands, depots and plants.</span>
+                  <span>Workspaces scoped to your role and organization.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-                  <span>Guided previews are available on request, separate from live operations.</span>
+                  <span>Brands, depots, plants, regulators and admins in one platform.</span>
                 </li>
               </ul>
 

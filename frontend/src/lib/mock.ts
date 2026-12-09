@@ -6,16 +6,29 @@
  * these values. Mock Local Storage keys use the versioned demo namespace.
  */
 
-export type CylinderSize = '3kg' | '6kg' | '13kg' | '26.5kg' | '48kg';
-export type OrderStatus =
-  | 'draft'
-  | 'pending'
-  | 'confirmed'
-  | 'assigned'
-  | 'in_transit'
-  | 'delivered'
-  | 'cancelled';
-export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
+import type {
+  Brand,
+  Cylinder,
+  CylinderSize,
+  Order,
+  OrderItem,
+  OrderStatus,
+  PaymentStatus,
+  StockItem,
+  Txn,
+} from '@/lib/domain-types';
+
+export type {
+  Brand,
+  Cylinder,
+  CylinderSize,
+  Order,
+  OrderItem,
+  OrderStatus,
+  PaymentStatus,
+  StockItem,
+  Txn,
+} from '@/lib/domain-types';
 
 export const CYLINDER_SIZES: CylinderSize[] = ['3kg', '6kg', '13kg', '26.5kg', '48kg'];
 export const KENYA_LOCATIONS = [
@@ -30,15 +43,6 @@ export const KENYA_LOCATIONS = [
   'Ngong Road',
 ];
 
-export type Brand = {
-  id: string;
-  name: string;
-  code: string;
-  color: string;
-  compliance: number;
-  prices: Record<CylinderSize, number>;
-};
-
 export const brands: Brand[] = [
   {
     id: 'total',
@@ -46,7 +50,7 @@ export const brands: Brand[] = [
     code: 'TOTAL',
     color: '#EA4335',
     compliance: 98,
-    prices: { '3kg': 1100, '6kg': 1900, '13kg': 3200, '26.5kg': 6200, '48kg': 11500 },
+    prices: { '3kg': 1100, '6kg': 1900, '13kg': 3200, '22kg': 5400, '26.5kg': 6200, '48kg': 11500 },
   },
   {
     id: 'rubis',
@@ -54,7 +58,7 @@ export const brands: Brand[] = [
     code: 'RUBIS',
     color: '#1B4578',
     compliance: 96,
-    prices: { '3kg': 1050, '6kg': 1850, '13kg': 3150, '26.5kg': 6100, '48kg': 11200 },
+    prices: { '3kg': 1050, '6kg': 1850, '13kg': 3150, '22kg': 5300, '26.5kg': 6100, '48kg': 11200 },
   },
   {
     id: 'shell',
@@ -62,7 +66,7 @@ export const brands: Brand[] = [
     code: 'SHELL',
     color: '#FBBC04',
     compliance: 94,
-    prices: { '3kg': 1150, '6kg': 1950, '13kg': 3250, '26.5kg': 6300, '48kg': 11700 },
+    prices: { '3kg': 1150, '6kg': 1950, '13kg': 3250, '22kg': 5500, '26.5kg': 6300, '48kg': 11700 },
   },
   {
     id: 'kgas',
@@ -70,7 +74,7 @@ export const brands: Brand[] = [
     code: 'KGAS',
     color: '#34A853',
     compliance: 91,
-    prices: { '3kg': 1000, '6kg': 1800, '13kg': 3050, '26.5kg': 5900, '48kg': 10900 },
+    prices: { '3kg': 1000, '6kg': 1800, '13kg': 3050, '22kg': 5100, '26.5kg': 5900, '48kg': 10900 },
   },
   {
     id: 'progas',
@@ -78,7 +82,7 @@ export const brands: Brand[] = [
     code: 'PROGAS',
     color: '#F7941D',
     compliance: 88,
-    prices: { '3kg': 1020, '6kg': 1820, '13kg': 3100, '26.5kg': 6000, '48kg': 11000 },
+    prices: { '3kg': 1020, '6kg': 1820, '13kg': 3100, '22kg': 5200, '26.5kg': 6000, '48kg': 11000 },
   },
   {
     id: 'hashi',
@@ -86,19 +90,11 @@ export const brands: Brand[] = [
     code: 'HASHI',
     color: '#7C3AED',
     compliance: 85,
-    prices: { '3kg': 980, '6kg': 1780, '13kg': 3000, '26.5kg': 5800, '48kg': 10700 },
+    prices: { '3kg': 980, '6kg': 1780, '13kg': 3000, '22kg': 5000, '26.5kg': 5800, '48kg': 10700 },
   },
 ];
 
 export const brandById = (id: string) => brands.find((b) => b.id === id);
-
-export type StockItem = {
-  brandId: string;
-  size: CylinderSize;
-  full: number;
-  empty: number;
-  quarantined: number;
-};
 
 export const vendorStock: StockItem[] = [
   { brandId: 'total', size: '13kg', full: 24, empty: 8, quarantined: 1 },
@@ -122,32 +118,6 @@ export const vendor = {
   balanceKes: 12400,
   creditLimitKes: 50000,
   rating: 4.8,
-};
-
-export type OrderItem = {
-  brandId: string;
-  size: CylinderSize;
-  quantity: number;
-  unitPriceKes: number;
-};
-
-export type Order = {
-  id: string;
-  orderNumber: string;
-  vendorId: string;
-  vendorName: string;
-  vendorPhone: string;
-  status: OrderStatus;
-  paymentStatus: PaymentStatus;
-  items: OrderItem[];
-  deliveryAddress: string;
-  deliveryPreference: 'ASAP' | 'Tomorrow' | 'Scheduled';
-  scheduledFor: string;
-  createdAt: string;
-  driverName?: string;
-  driverPhone?: string;
-  vehicle?: string;
-  timeline: { label: string; at: string; done: boolean }[];
 };
 
 const lineTotal = (i: OrderItem) => i.unitPriceKes * i.quantity;
@@ -649,16 +619,6 @@ export const driverDeliveries: DriverDelivery[] = [
   },
 ];
 
-export type Txn = {
-  id: string;
-  ref: string;
-  method: 'M-Pesa' | 'Cash';
-  amountKes: number;
-  status: 'completed' | 'pending' | 'failed';
-  date: string;
-  note: string;
-};
-
 export const transactions: Txn[] = [
   { id: 't1', ref: 'QHX7AB12CD', method: 'M-Pesa', amountKes: 16500, status: 'completed', date: '2026-12-02T07:41:00+03:00', note: 'Order LPG-2026-1042' },
   { id: 't2', ref: 'QHX6ZZ98LM', method: 'M-Pesa', amountKes: 18300, status: 'completed', date: '2026-12-01T09:13:00+03:00', note: 'Order LPG-2026-1041' },
@@ -673,16 +633,6 @@ export const vendorActivity = [
   { id: 'a3', title: 'Low stock alert', detail: 'K-Gas 13kg · 3 full cylinders left', at: '2026-12-02T07:00:00+03:00', tone: 'warning' as const },
   { id: 'a4', title: 'Cylinder returned', detail: '8 empties collected on route RT-2026-208', at: '2026-12-01T16:20:00+03:00', tone: 'primary' as const },
 ];
-
-export type Cylinder = {
-  serial: string;
-  brandId: string;
-  size: CylinderSize;
-  status: 'full' | 'empty' | 'in_transit' | 'refilling' | 'condemned';
-  location: string;
-  daysIdle: number;
-  inspectionDue: boolean;
-};
 
 export const cylinders: Cylinder[] = [
   { serial: 'TOTAL-13-88420', brandId: 'total', size: '13kg', status: 'full', location: 'Wanjiku Gas Point', daysIdle: 2, inspectionDue: false },

@@ -11,6 +11,9 @@ django-extensions>=3.2
 
 # Production
 psycopg2-binary>=2.9
+whitenoise>=6.7
+django-storages[s3]>=1.14.3
+boto3>=1.35
 dj-database-url>=2.1
 gunicorn>=22.0
 

@@ -42,6 +42,7 @@ class Query(graphene.ObjectType):
     order = graphene.Field(OrderType, id=graphene.ID(required=True))
     orders_by_vendor = graphene.List(OrderType, vendor_id=graphene.ID(required=True))
     orders_by_distributor = graphene.List(OrderType, distributor_id=graphene.ID(required=True))
+    my_vendor_orders = graphene.List(OrderType)
 
     def resolve_order(root, info, id):
         return Order.objects.filter(pk=id).first()
@@ -51,6 +52,13 @@ class Query(graphene.ObjectType):
 
     def resolve_orders_by_distributor(root, info, distributor_id):
         return Order.objects.filter(distributor_id=distributor_id)
+
+    def resolve_my_vendor_orders(root, info):
+        user = _require_auth(info)
+        vendor = getattr(user, "vendor_profile", None)
+        if vendor is None:
+            return Order.objects.none()
+        return Order.objects.filter(vendor=vendor)
 
 
 # ---------- Mutations ----------
@@ -90,7 +98,14 @@ class CreateOrder(graphene.Mutation):
 
     @transaction.atomic
     def mutate(root, info, vendor_id, preferred_delivery_date, items, **kwargs):
-        _require_auth(info)
+        user = _require_auth(info)
+        vendor = getattr(user, "vendor_profile", None)
+        if not user.is_staff and (
+            vendor is None or str(vendor.pk) != str(vendor_id)
+        ):
+            raise PermissionError(
+                "You can only create orders for your own vendor shop."
+            )
         if not items:
             raise ValueError("At least one item is required.")
 

@@ -22,40 +22,59 @@ npm run dev                  # http://localhost:3000
 
 | Surface | Route | Purpose |
 |---|---|---|
-| Landing | `/` | Public landing page (hero, roles, platforms, FAQ, enquiry draft) |
+| Landing | `/` | Public landing page (hero, roles, platforms, modules, FAQs, get started) |
 | Selector | `/platforms` | Internal platform chooser |
 | Customer | `/customer/onboarding` | Customer ordering preview |
-| Vendor PWA | `/vendor/onboarding` | 4-step onboarding (welcome, OTP, shop, brands) |
-| | `/vendor/home` | Home: balance, incoming delivery, low stock, quick actions |
-| | `/vendor/orders` | Searchable Active / Completed / Drafts orders |
-| | `/vendor/new-order` | 4-step order flow + WhatsApp share |
-| | `/vendor/orders/[id]` | Timeline, driver, items, map |
-| | `/vendor/scanner` | QR scanner + cylinder actions |
-| | `/vendor/payments` | M-Pesa balance + transactions |
-| | `/vendor/inventory` | Stock table, filters, low-stock alerts |
-| | `/vendor/profile` | Shop, settings, EN/SW, support, install |
+| Vendor PWA | `/vendor/onboarding` | 4-step onboarding preview (live registration not connected) |
+| | `/vendor/home` | Live vendor home in live mode; demo fixtures in demo mode |
+| | `/vendor/orders` | Searchable Active / Completed / Drafts orders (live reads) |
+| | `/vendor/new-order` | 4-step order flow with live order creation; WhatsApp share |
+| | `/vendor/orders/[id]` | Timeline, items, map (live order detail) |
+| | `/vendor/scanner` | Live cylinder lookup; scan recording is a preview |
+| | `/vendor/payments` | Live balances and transactions; M-Pesa initiation is a preview |
+| | `/vendor/inventory` | Live stock table, filters, low-stock alerts |
+| | `/vendor/profile` | Live shop profile; settings and install |
 | | `/vendor/install` | Device-specific install guide (Android, iOS, desktop) |
 | Distributor PWA | `/distributor/routes` | Map/list route + delivery checklist |
 | | `/distributor/orders` | Assigned deliveries with status filters |
 | | `/distributor/inventory` | Truck / depot stock + transfers |
 | | `/distributor/profile` | Driver performance, earnings, vehicle, install |
 | | `/distributor/install` | Device-specific install guide |
-| Web Dashboard | `/dashboard` | Demo sign-in + authorized workspace chooser |
+| Web Dashboard | `/dashboard` | Live sign-in, demo account chooser and workspace entry |
 | | `/dashboard/brand-manager` | KPIs, revenue, regions, sizes, tracking map |
 | | `/dashboard/distributor-manager` | Fleet map, kanban, vendors, payments |
 | | `/dashboard/plant-operator` | Capacity, production, refill queue, inspections |
 | | `/dashboard/epra-regulator` | Compliance, violations, reports (read-only) |
 | | `/dashboard/admin` | Users, approvals, audit logs, system health |
 
+### Modules
+
+Product module names follow `../arch.md`. Current UI coverage:
+
+| Module | Surface | Status |
+| --- | --- | --- |
+| CylinderControl | Brand workspace + cylinder registry | Preview |
+| DistributorOS | Distributor workspace + distributor PWA | Early access |
+| RetailConnect | Vendor PWA | Live reads + order creation; demo otherwise |
+| ComplianceDesk | EPRA workspace | Preview |
+| Filling Plant App | Plant workspace | Preview |
+| Data & Intelligence | Future data products | Planned |
+| Super Admin | Admin workspace | Preview |
+
+Backend implementation modules: `brands`, `cylinders`, `orders`, `payments`, `vendors`,
+`distributors`, `plants`, `routing`, `notifications`.
+
 ### Demo and live modes
 
-`APP_MODE` selects the operating mode (`demo` or `live`). Development defaults to demo;
-production defaults to live. Demo mode shows a persistent banner, a Demo badge in
+`APP_MODE` selects the operating mode (`demo` or `live`). Live is the default; set
+`APP_MODE=demo` (or enter through `/demo`) for the demo experience. Demo mode shows a
+persistent banner, a Demo badge in
 workspace/app headers, and a Reset demo action. Demo browser data uses the isolated
-`lpgintelligence:demo:v1:` namespace. Live mode never shows demo fixtures: prototype
-vendor, distributor, customer and workspace screens render an honest “not connected in
-this build” state until their live backend contracts are wired. Per-session mode is stored
-in the `lpgintel.mode` cookie by the auth routes.
+`lpgintelligence:demo:v1:` namespace. Live mode never shows demo fixtures. The vendor PWA
+is wired to live GraphQL reads (profile, inventory, orders, payments, brands and
+cylinders) and live order creation. Distributor, customer and workspace screens still
+render an honest “not connected in this build” state until their live backend contracts
+are wired. Per-session mode is stored in the `lpgintel.mode` cookie by the auth routes.
 
 Demo identities live at `/demo`. `/dashboard` is the live sign-in and workspace chooser,
 and does not list demo accounts.
@@ -65,7 +84,10 @@ and does not list demo accounts.
 Screens read data through `PortalDataProvider` / `usePortalData()` in `src/lib/data/`.
 `demo-provider.ts` is the only module that imports the deterministic fixtures in
 `src/lib/mock.ts`; `live-provider.ts` imports no fixture values and fails loudly when a
-live repository is not connected. Prototype screens are gated behind live-mode guards, so
+live repository is not connected. The vendor PWA uses `vendor-live.ts` and
+`VendorLiveGate` to map `myVendor`, `myVendorOrders`, `myVendorPayments`,
+`myVendorCylinders` and `allBrands` into the same context shape. Shared domain types live
+in `src/lib/domain-types.ts`. Unconnected screens are gated behind live-mode guards, so
 sample records are never presented as live data.
 
 ### Authentication and workspace access
@@ -115,8 +137,11 @@ src/
     mobile/                   MobileHeader, MobileNav
     ui/                       Card, StatCard, StatusBadge, OrderCard, StockCard,
                               QuickAction, CylinderStepper, DataTable, charts
+    vendor/VendorLiveGate     live vendor data gate for the vendor PWA
   lib/
-    mock.ts                   Kenyan sample data (GraphQL can replace per screen)
+    mock.ts                   deterministic demo fixtures
+    domain-types.ts           shared domain types for demo and live data
+    data/vendor-live.ts       vendor GraphQL query, order mutation and mapper
     format.ts                 KES / EAT dates / +254 phone formatting
     queries.ts                existing GraphQL documents
     apollo.tsx                Apollo Client + JWT
@@ -124,6 +149,7 @@ src/
 
 ## Data
 
-Screens use `lib/mock.ts` with realistic Kenyan brands (Total, Rubis, Shell, K-Gas, ProGas,
-Hashi), locations, cylinder sizes (3/6/13/26.5/48kg) and M-Pesa payments. The Apollo client and
-GraphQL documents are retained so live endpoints can be swapped in screen by screen.
+Demo mode uses `lib/mock.ts` with realistic Kenyan brands (Total, Rubis, Shell, K-Gas,
+ProGas, Hashi), locations, cylinder sizes and M-Pesa payments. Live mode uses the vendor
+adapter in `lib/data/vendor-live.ts`; the Apollo client and GraphQL documents are retained
+so the remaining endpoints can be swapped in screen by screen.

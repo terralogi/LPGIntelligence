@@ -191,6 +191,16 @@ class Query(graphene.ObjectType):
         limit=graphene.Int(default_value=50),
     )
 
+    # -- Vendor-scoped cylinder queries --
+    my_vendor_cylinders = graphene.List(CylinderType)
+
+    def resolve_my_vendor_cylinders(root, info):
+        user = _require_auth(info)
+        vendor = getattr(user, "vendor_profile", None)
+        if vendor is None:
+            return Cylinder.objects.none()
+        return Cylinder.objects.filter(current_vendor=vendor)
+
     def resolve_cylinder(root, info, id=None):
         return Cylinder.objects.filter(pk=id).first() if id else None
 

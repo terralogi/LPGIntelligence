@@ -53,17 +53,17 @@ export function LandingHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           <Link
-            href="/dashboard"
+            href="/vendor/onboarding"
             className="hidden min-h-[44px] items-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 sm:inline-flex"
+          >
+            Get started
+          </Link>
+          <Link
+            href="/dashboard"
+            className="hidden min-h-[44px] items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
           >
             Sign in
           </Link>
-          <a
-            href="#contact"
-            className="hidden min-h-[44px] items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-          >
-            Request a demo
-          </a>
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -93,19 +93,19 @@ export function LandingHeader() {
           </nav>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Link
-              href="/dashboard"
+              href="/vendor/onboarding"
               onClick={() => setOpen(false)}
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"
             >
-              Sign in
+              Get started
             </Link>
-            <a
-              href="#contact"
+            <Link
+              href="/dashboard"
               onClick={() => setOpen(false)}
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Request a demo
-            </a>
+              Sign in
+            </Link>
           </div>
         </div>
       ) : null}

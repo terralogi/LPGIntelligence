@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CheckCircle2, Clock, Smartphone, Wallet } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { formatDateTime, formatKES, formatPhone } from '@/lib/format';
 import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
@@ -14,6 +15,7 @@ const STEPS = ['Ready', 'Requesting prompt', 'Waiting for payment', 'Verified pa
 
 export default function VendorPaymentsPage() {
   const { transactions, vendor } = usePortalData().data;
+  const { mode } = useAppMode();
   const [amount, setAmount] = useState(String(vendor.balanceKes));
   const [phone, setPhone] = useState(vendor.phone);
   const [stage, setStage] = useState<Stage>('ready');
@@ -92,7 +94,13 @@ export default function VendorPaymentsPage() {
             })}
           </ol>
 
-          {stage === 'waiting' ? (
+          {mode === 'live' ? (
+            <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 ring-1 ring-inset ring-slate-200">
+              M-Pesa initiation is not connected in this build. Live payment
+              history and outstanding balances are shown below for
+              reconciliation.
+            </div>
+          ) : stage === 'waiting' ? (
             <div role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-amber-900 ring-1 ring-inset ring-amber-200">
               <p className="flex items-center gap-2 text-sm font-semibold">
                 <Clock className="h-4 w-4" aria-hidden />

@@ -13,12 +13,14 @@ import {
   Truck,
 } from 'lucide-react';
 import { usePortalData } from '@/lib/data/DataProvider';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { cn } from '@/lib/cn';
 
 const STEPS = ['Welcome', 'Verify phone', 'Shop setup', 'Brands'];
 
 export default function VendorOnboardingPage() {
   const { brands } = usePortalData().data;
+  const { mode } = useAppMode();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [phone, setPhone] = useState('');
@@ -94,6 +96,12 @@ export default function VendorOnboardingPage() {
       </div>
 
       <div className="flex flex-1 flex-col px-5 py-6">
+        {mode === 'live' ? (
+          <div className="mb-4 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-900 ring-1 ring-inset ring-amber-200">
+            Profile editing is not enabled in this workspace. Contact support to update your vendor details.
+          </div>
+        ) : null}
+
         {step === 0 ? (
           <div className="flex flex-1 flex-col">
             <div className="relative grid place-items-center rounded-xl bg-primary-50 py-10">
@@ -185,7 +193,9 @@ export default function VendorOnboardingPage() {
                   className="min-h-[52px] w-full rounded-lg border border-slate-200 px-3 text-center text-xl font-bold tracking-[0.5em] tabular-nums outline-none focus:border-primary-500"
                 />
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Demo mode: any 6 digits work.
+                  {mode === 'live'
+                    ? 'Any 6 digits are accepted in this workspace.'
+                    : 'Demo mode: any 6 digits work.'}
                 </p>
               </div>
             ) : null}

@@ -14,12 +14,20 @@ class PaymentType(DjangoObjectType):
 class Query(graphene.ObjectType):
     payment = graphene.Field(PaymentType, id=graphene.ID(required=True))
     payments_by_order = graphene.List(PaymentType, order_id=graphene.ID(required=True))
+    my_vendor_payments = graphene.List(PaymentType)
 
     def resolve_payment(root, info, id):
         return Payment.objects.filter(pk=id).first()
 
     def resolve_payments_by_order(root, info, order_id):
         return Payment.objects.filter(order_id=order_id)
+
+    def resolve_my_vendor_payments(root, info):
+        user = _require_auth(info)
+        vendor = getattr(user, "vendor_profile", None)
+        if vendor is None:
+            return Payment.objects.none()
+        return Payment.objects.filter(order__vendor=vendor).select_related("order")
 
 
 # ---------- Mutations ----------
