@@ -1925,3 +1925,22 @@ class TestBCRMBackwardCompatibility:
         serials = [c["serialNumber"] for c in result.data["allCylinders"]]
         assert "BRAND-FILTER-A" in serials
         assert "BRAND-FILTER-B" not in serials
+
+
+@pytest.mark.django_db
+class TestVendorScopedCylinderQueries:
+    def test_my_vendor_cylinders_only_returns_held_cylinders(self, execute_query, user):
+        vendor = VendorFactory(user=user)
+        mine = CylinderFactory(current_vendor=vendor, current_plant=None)
+        CylinderFactory()
+
+        result = execute_query("{ myVendorCylinders { id serialNumber } }")
+        assert result.errors is None
+        assert result.data["myVendorCylinders"] == [
+            {"id": str(mine.pk), "serialNumber": mine.serial_number}
+        ]
+
+    def test_my_vendor_cylinders_empty_without_profile(self, execute_query):
+        result = execute_query("{ myVendorCylinders { id } }")
+        assert result.errors is None
+        assert result.data["myVendorCylinders"] == []

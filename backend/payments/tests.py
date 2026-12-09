@@ -4,7 +4,7 @@ import pytest
 from decimal import Decimal
 
 from core.factories import (
-    OrderFactory, OrderItemFactory, PaymentFactory, UserFactory,
+    OrderFactory, OrderItemFactory, PaymentFactory, UserFactory, VendorFactory,
 )
 from payments.models import Payment
 
@@ -75,3 +75,21 @@ class TestPaymentQueries:
         )
         assert result.errors is None
         assert len(result.data["paymentsByOrder"]) == 2
+
+
+@pytest.mark.django_db
+class TestVendorScopedPaymentQueries:
+    def test_my_vendor_payments_only_returns_own_payments(self, execute_query, user):
+        vendor = VendorFactory(user=user)
+        order = OrderFactory(vendor=vendor)
+        PaymentFactory(order=order)
+        PaymentFactory()
+
+        result = execute_query("{ myVendorPayments { id } }")
+        assert result.errors is None
+        assert len(result.data["myVendorPayments"]) == 1
+
+    def test_my_vendor_payments_empty_without_profile(self, execute_query):
+        result = execute_query("{ myVendorPayments { id } }")
+        assert result.errors is None
+        assert result.data["myVendorPayments"] == []

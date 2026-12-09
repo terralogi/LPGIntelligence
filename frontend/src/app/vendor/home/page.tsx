@@ -17,19 +17,22 @@ import { QuickAction } from '@/components/ui/QuickAction';
 import { OrderCard } from '@/components/ui/OrderCard';
 import { StockCard } from '@/components/ui/StockCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { formatKES } from '@/lib/format';
 import { usePortalData } from '@/lib/data/DataProvider';
 
 export default function VendorHomePage() {
   const { brandById, vendor, vendorOrders, vendorStock } = usePortalData().data;
+  const { mode } = useAppMode();
   const lowStock = vendorStock.filter((s) => s.full <= 4);
   const incoming = vendorOrders.find((o) => o.status === 'in_transit');
   const recent = vendorOrders.slice(0, 3);
+  const firstName = vendor.owner.split(' ')[0] || 'there';
 
   return (
     <div>
       <MobileHeader
-        title="Habari, Mary"
+        title={`Habari, ${firstName}`}
         subtitle={`${vendor.name} · ${vendor.location}`}
         right={
           <Link
@@ -48,7 +51,9 @@ export default function VendorHomePage() {
 
         <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
           <RefreshCw className="h-3 w-3" aria-hidden />
-          Last refreshed today at 09:42 EAT · sample data
+          {mode === 'live'
+            ? 'Live data · refreshed for your shop'
+            : 'Last refreshed today at 09:42 EAT · sample data'}
         </p>
 
         <section className="rounded-xl bg-primary-700 p-4 text-white shadow-card">
@@ -63,9 +68,11 @@ export default function VendorHomePage() {
           </div>
           <div className="mt-3 flex items-center justify-between text-[11px] text-primary-100">
             <span>Credit limit {formatKES(vendor.creditLimitKes)}</span>
-            <span className="inline-flex items-center gap-1 text-emerald-300">
-              <TrendingUp className="h-3 w-3" aria-hidden /> {vendor.rating} rating
-            </span>
+            {vendor.rating > 0 ? (
+              <span className="inline-flex items-center gap-1 text-emerald-300">
+                <TrendingUp className="h-3 w-3" aria-hidden /> {vendor.rating} rating
+              </span>
+            ) : null}
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20" aria-hidden>
             <div
@@ -93,8 +100,9 @@ export default function VendorHomePage() {
                   {incoming.orderNumber}
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  {incoming.items.reduce((s, i) => s + i.quantity, 0)} cylinders · driver{' '}
-                  {incoming.driverName} · {incoming.vehicle}
+                  {incoming.items.reduce((s, i) => s + i.quantity, 0)} cylinders
+                  {incoming.driverName ? ` · driver ${incoming.driverName}` : ''}
+                  {incoming.vehicle ? ` · ${incoming.vehicle}` : ''}
                 </p>
               </div>
               <StatusBadge status={incoming.status} />

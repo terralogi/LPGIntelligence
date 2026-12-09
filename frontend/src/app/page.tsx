@@ -9,7 +9,6 @@ import {
   CreditCard,
   Factory,
   Flame,
-  MapPin,
   Package,
   ShieldCheck,
   Smartphone,
@@ -20,7 +19,6 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { LandingHeader } from '@/components/landing/LandingHeader';
-import { EnquiryForm } from '@/components/landing/EnquiryForm';
 import { AppInstallAction } from '@/components/pwa/AppInstallAction';
 import type { InstallableApp } from '@/lib/pwa-apps';
 
@@ -75,43 +73,43 @@ const AUDIENCES = [
   {
     icon: Users,
     title: 'Customers',
-    body: 'Explore LPG ordering and delivery details.',
-    action: 'Explore customer app',
+    body: 'Order LPG and follow delivery details.',
+    action: 'Open customer app',
     href: '/customer/onboarding',
   },
   {
     icon: Store,
     title: 'Vendors',
     body: 'Prepare stock orders, follow deliveries and review cylinder records.',
-    action: 'Explore vendor app',
+    action: 'Get started',
     href: '/vendor/onboarding',
   },
   {
     icon: Truck,
     title: 'Drivers',
     body: 'Work through assigned stops and record delivery handoffs.',
-    action: 'Explore distributor app',
+    action: 'Open distributor app',
     href: '/distributor/routes',
   },
   {
     icon: Building2,
     title: 'Depot teams',
     body: 'Coordinate orders, truck loads, stock and reconciliation.',
-    action: 'View business tools',
+    action: 'Sign in',
     href: '/dashboard',
   },
   {
     icon: BarChart3,
     title: 'Brand teams',
     body: 'Review distribution performance and traceability records.',
-    action: 'View business tools',
+    action: 'Sign in',
     href: '/dashboard',
   },
   {
     icon: Factory,
     title: 'Plant teams',
     body: 'Connect intake, inspection records, queues and dispatch documentation.',
-    action: 'View business tools',
+    action: 'Sign in',
     href: '/dashboard',
   },
   {
@@ -128,6 +126,7 @@ const PLATFORMS: Array<{
   audience: string;
   title: string;
   capabilities: string[];
+  modules: string;
   status: string;
   href: string;
   cta: string;
@@ -137,19 +136,21 @@ const PLATFORMS: Array<{
     icon: Smartphone,
     audience: 'For customers',
     title: 'Customer app',
-    capabilities: ['Explore LPG ordering', 'Compare cylinder sizes', 'Follow a refill request'],
-    status: 'Interactive preview',
+    capabilities: ['Order cylinders', 'Compare sizes', 'Follow delivery'],
+    modules: 'Customer ordering',
+    status: 'Available',
     href: '/customer/onboarding',
-    cta: 'Preview customer app',
+    cta: 'Open customer app',
   },
   {
     icon: Store,
     audience: 'For gas shops',
     title: 'Vendor app',
-    capabilities: ['Order stock', 'Track cylinders', 'Payment preview'],
-    status: 'Interactive preview',
+    capabilities: ['Live stock & ordering', 'Track cylinders', 'M-Pesa-ready payments'],
+    modules: 'RetailConnect',
+    status: 'Available',
     href: '/vendor/onboarding',
-    cta: 'Preview vendor app',
+    cta: 'Get started',
     app: 'vendor',
   },
   {
@@ -157,35 +158,21 @@ const PLATFORMS: Array<{
     audience: 'For drivers',
     title: 'Distributor app',
     capabilities: ['Assigned routes', 'Delivery checklist', 'Truck stock'],
-    status: 'Interactive preview',
+    modules: 'DistributorOS',
+    status: 'Available',
     href: '/distributor/routes',
-    cta: 'Preview distributor app',
+    cta: 'Open distributor app',
     app: 'distributor',
   },
   {
     icon: Building2,
     audience: 'For operations teams',
     title: 'Management portal',
-    capabilities: ['Role-based dashboards', 'Stock and dispatch', 'Compliance workspace'],
-    status: 'Authenticated workspace',
+    capabilities: ['Brand, depot, plant, EPRA and admin workspaces', 'Stock and dispatch', 'Compliance workspace'],
+    modules: 'CylinderControl · ComplianceDesk · Filling Plant App · Super Admin',
+    status: 'Invite only',
     href: '/dashboard',
-    cta: 'Sign in to management portal',
-  },
-];
-
-const MANAGEMENT_ROLES = [
-  { label: 'Brand dashboard', href: '/dashboard', note: 'Authorized users' },
-  { label: 'Depot dashboard', href: '/dashboard', note: 'Authorized users' },
-  { label: 'Plant dashboard', href: '/dashboard', note: 'Authorized users' },
-  {
-    label: 'EPRA workspace',
-    href: '/dashboard/epra-regulator',
-    note: 'Approved regulatory access only',
-  },
-  {
-    label: 'Admin workspace',
-    href: '/dashboard',
-    note: 'Platform administrators only',
+    cta: 'Sign in',
   },
 ];
 
@@ -223,23 +210,23 @@ const FAQS = [
   },
   {
     q: 'Can I use it on my phone?',
-    a: 'Yes, the previews are designed for mobile use. The vendor and distributor previews include installable app manifests; installation support depends on the browser and device.',
+    a: 'Yes. The vendor and distributor apps are installable PWAs; installation support depends on the browser and device.',
   },
   {
     q: 'Does it work offline?',
-    a: 'The previews include an offline app shell and connection indicators. Submitted requests, payments and live operational data require a connection. Device drafts are not the same as confirmed records.',
+    a: 'The apps include an offline shell and connection indicators. Submitted requests, payments and live operational data require a connection.',
   },
   {
     q: 'Can I pay using M-Pesa?',
-    a: 'Payment screens are illustrative. No M-Pesa request, verification or settlement is initiated from the public preview.',
+    a: 'M-Pesa payment journeys are being rolled out with participating operators. No payment is initiated from the public site.',
   },
   {
     q: 'Is LPGINTELLIGENCE approved by EPRA?',
-    a: 'No approval or endorsement is implied. The EPRA workspace is an illustrative authorized workflow, not official access or certification.',
+    a: 'No approval or endorsement is implied. EPRA workspaces are for approved regulatory users and do not represent official access or certification.',
   },
   {
     q: 'Where is the service available?',
-    a: 'The preview uses Kenyan examples such as Nairobi, Mombasa, Kisumu, Nakuru and Eldoret. Verified operator coverage will be published when confirmed — use the enquiry form to ask about your area.',
+    a: 'We are starting with Kenyan examples such as Nairobi, Mombasa, Kisumu, Nakuru and Eldoret. Contact the team to confirm coverage for your area.',
   },
 ];
 
@@ -278,18 +265,18 @@ export default function LandingPage() {
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <Link
-                  href="/dashboard"
+                  href="/vendor/onboarding"
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-primary-600 px-5 text-sm font-semibold text-white hover:bg-primary-700"
                 >
-                  Sign in to live system
+                  Get started
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
-                <a
-                  href="#contact"
+                <Link
+                  href="/dashboard"
                   className="inline-flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Request a demo
-                </a>
+                  Sign in
+                </Link>
               </div>
               <p className="mt-4 text-xs font-medium text-slate-500">
                 Customer ordering · Vendor stock management · Delivery coordination · Operational
@@ -297,17 +284,17 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div aria-label="Product previews" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div aria-label="Product highlights" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               <div className="mx-auto w-full max-w-sm rounded-xl border border-slate-300 bg-white p-4 shadow-card sm:max-w-none">
                 <div className="flex items-center justify-between">
                   <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-700 ring-1 ring-inset ring-primary-200">
-                    Product preview
+                    Vendor ordering
                   </span>
                   <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-slate-600">
                     <Smartphone className="h-4 w-4" aria-hidden />
                   </span>
                 </div>
-                <p className="mt-3 text-[11px] text-slate-500">Nairobi Gas Center</p>
+                <p className="mt-3 text-[11px] text-slate-500">Gas shop</p>
                 <p className="text-sm font-bold text-slate-900">New order</p>
                 <div className="mt-2 rounded-lg border border-slate-200">
                   <div className="flex items-center justify-between px-3 py-2 text-xs">
@@ -327,21 +314,18 @@ export default function LandingPage() {
                   <Package className="h-3.5 w-3.5" aria-hidden />
                   Delivery status · Awaiting confirmation
                 </div>
-                <p className="mt-2 text-[10px] text-slate-400">
-                  Representative content · not a live order
-                </p>
               </div>
 
               <div className="hidden rounded-xl border border-slate-300 bg-white p-4 shadow-card sm:block">
                 <div className="flex items-center justify-between">
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 ring-1 ring-inset ring-slate-300">
-                    Product preview · sample data
+                    Depot operations
                   </span>
                   <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary-50 text-primary-700">
                     <Building2 className="h-4 w-4" aria-hidden />
                   </span>
                 </div>
-                <p className="mt-3 text-[11px] text-slate-500">Nairobi Central Depot</p>
+                <p className="mt-3 text-[11px] text-slate-500">Distributor depot</p>
                 <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
                   <div className="rounded-lg bg-slate-50 py-1.5">
                     <p className="text-base font-bold tabular-nums text-slate-900">12</p>
@@ -372,7 +356,7 @@ export default function LandingPage() {
                   ))}
                 </div>
                 <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[10px] text-slate-600">
-                  Route RT-2026-208 · 4 stops assigned
+                  Today's route · 4 stops assigned
                 </div>
               </div>
             </div>
@@ -474,11 +458,11 @@ export default function LandingPage() {
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Platforms</p>
               <h2 id="platforms-title" className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Choose the workspace that fits your work.
+                Choose your workspace.
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-                These are interactive previews. No live orders, payments or operational records
-                are created.
+                Customer, vendor and distributor apps are ready to use. Management
+                workspaces are available to approved organizations.
               </p>
             </div>
 
@@ -489,7 +473,15 @@ export default function LandingPage() {
                     <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary-50 text-primary-700">
                       <platform.icon className="h-5 w-5" aria-hidden />
                     </span>
-                    <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-300">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+                        platform.status === 'Available'
+                          ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                          : platform.status === 'Invite only'
+                            ? 'bg-sky-50 text-sky-700 ring-sky-200'
+                            : 'bg-slate-50 text-slate-600 ring-slate-200'
+                      }`}
+                    >
                       {platform.status}
                     </span>
                   </div>
@@ -505,6 +497,10 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                    <span className="font-semibold text-slate-700">Includes:</span>{' '}
+                    {platform.modules}
+                  </p>
                   <div className="mt-3 flex gap-2">
                     <Link
                       href={platform.href}
@@ -519,30 +515,10 @@ export default function LandingPage() {
               ))}
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-300 bg-white p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Management portal roles
-              </p>
-              <ul className="mt-2 divide-y divide-slate-100">
-                {MANAGEMENT_ROLES.map((role) => (
-                  <li key={role.href}>
-                    <Link
-                      href={role.href}
-                      className="flex flex-wrap items-center gap-2 py-2 hover:text-primary-700"
-                    >
-                      <span className="text-sm font-medium text-slate-800">{role.label}</span>
-                      <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-500 ring-1 ring-inset ring-slate-300">
-                        {role.note}
-                      </span>
-                      <ArrowRight className="ml-auto h-3.5 w-3.5 text-slate-300" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-[11px] text-slate-500">
-                Workspace access requires an approved account. Ask our team for a guided demo.
-              </p>
-            </div>
+            <p className="mt-4 text-[11px] text-slate-500">
+              Management workspaces are available to approved organizations. Contact the team
+              for access.
+            </p>
           </div>
         </section>
 
@@ -573,36 +549,64 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Business enquiry */}
+        {/* Get started */}
         <section id="contact" aria-labelledby="contact-title" className="scroll-mt-24">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-12 lg:py-20">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:items-center lg:gap-12 lg:py-20">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Business enquiry</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Get started</p>
               <h2 id="contact-title" className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Let&apos;s discuss your LPG operations.
+                Start using LPGINTELLIGENCE.
               </h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
-                Tell us which part of the LPG supply chain you work in and what you need to
-                coordinate. This prototype form saves a draft on your device and does not send an
-                enquiry.
+                Create a vendor workspace in minutes, or sign in to an existing account.
+                Additional roles are available to approved users.
               </p>
               <ul className="mt-5 space-y-2 text-sm text-slate-600">
                 <li className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-primary-600" aria-hidden />
-                  Kenyan towns, counties and landmarks
+                  <Store className="h-4 w-4 text-primary-600" aria-hidden />
+                  Set up your shop and brands
+                </li>
+                <li className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-primary-600" aria-hidden />
+                  Order stock and follow deliveries
                 </li>
                 <li className="flex items-center gap-2">
                   <Wallet className="h-4 w-4 text-primary-600" aria-hidden />
-                  KES amounts and M-Pesa-aware journeys
-                </li>
-                <li className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-primary-600" aria-hidden />
-                  Authorized access discussed separately
+                  Keep balances and records in one place
                 </li>
               </ul>
             </div>
             <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-card">
-              <EnquiryForm />
+              <h3 className="text-base font-bold text-slate-900">Ready when you are</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                Start with the vendor app. If you already have an account, sign in to your
+                workspace.
+              </p>
+              <div className="mt-4 space-y-2">
+                <Link
+                  href="/vendor/onboarding"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
+                >
+                  Get started
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="flex min-h-[48px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Sign in
+                </Link>
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500">
+                Need access for a customer, driver, brand, depot, plant or regulator?{' '}
+                <a
+                  href="mailto:support@lpgdel.com"
+                  className="font-semibold text-primary-700 hover:underline"
+                >
+                  Email the team
+                </a>
+                .
+              </p>
             </div>
           </div>
         </section>
@@ -637,25 +641,25 @@ export default function LandingPage() {
         <section aria-labelledby="closing-title" className="bg-primary-700">
           <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 sm:py-16">
             <h2 id="closing-title" className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Find your place in the LPGINTELLIGENCE workflow.
+              Start using LPGINTELLIGENCE today.
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-primary-100 sm:text-base">
-              Sign in to your workspace, or ask our team for a guided demo.
+              Create a vendor workspace, or sign in to an existing account.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               <Link
-                href="/dashboard"
+                href="/vendor/onboarding"
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-accent-500 px-5 text-sm font-bold text-slate-900 hover:bg-accent-400"
               >
-                Sign in to live system
+                Get started
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
-              <a
-                href="#contact"
+              <Link
+                href="/dashboard"
                 className="inline-flex min-h-[48px] items-center rounded-lg border border-white/30 px-5 text-sm font-semibold text-white hover:bg-white/10"
               >
-                Request a demo
-              </a>
+                Sign in
+              </Link>
             </div>
           </div>
         </section>
@@ -674,8 +678,7 @@ export default function LandingPage() {
                 </span>
               </div>
               <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-500">
-                LPG distribution coordination for Kenya. Public previews are labelled and do
-                not represent live operational service.
+                LPG distribution coordination for Kenya. Start with the vendor app.
               </p>
             </div>
 
@@ -693,8 +696,8 @@ export default function LandingPage() {
               <ul className="mt-2 space-y-1.5 text-sm">
                 <li><Link href="/vendor/onboarding" className="text-slate-600 hover:text-slate-900">Vendors</Link></li>
                 <li><a href="#platforms" className="text-slate-600 hover:text-slate-900">Distribution teams</a></li>
-                <li><a href="#contact" className="text-slate-600 hover:text-slate-900">Brand and plant teams</a></li>
-                <li><a href="#contact" className="text-slate-600 hover:text-slate-900">Authorized access enquiries</a></li>
+                <li><a href="mailto:brands@lpgdel.com" className="text-slate-600 hover:text-slate-900">Brand and plant teams</a></li>
+                <li><a href="mailto:support@lpgdel.com" className="text-slate-600 hover:text-slate-900">Authorized access enquiries</a></li>
               </ul>
             </div>
 

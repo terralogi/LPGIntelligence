@@ -9,6 +9,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 import dj_database_url
 from decouple import config
 
@@ -64,6 +66,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + PROJECT_APPS
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -172,6 +175,65 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # Media files (User uploads)
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Supabase Storage (S3-compatible) for production media/uploads.
+# Leave the credentials blank locally to keep FileSystemStorage.
+SUPABASE_STORAGE_BUCKET = config("SUPABASE_STORAGE_BUCKET", default="")
+SUPABASE_STORAGE_S3_ENDPOINT = config("SUPABASE_STORAGE_S3_ENDPOINT", default="")
+SUPABASE_STORAGE_ACCESS_KEY_ID = config("SUPABASE_STORAGE_ACCESS_KEY_ID", default="")
+SUPABASE_STORAGE_SECRET_ACCESS_KEY = config("SUPABASE_STORAGE_SECRET_ACCESS_KEY", default="")
+SUPABASE_STORAGE_REGION = config("SUPABASE_STORAGE_REGION", default="us-east-1")
+SUPABASE_STORAGE_QUERYSTRING_AUTH = config(
+    "SUPABASE_STORAGE_QUERYSTRING_AUTH", default=True, cast=bool
+)
+
+_SUPABASE_STORAGE_READY = all(
+    [
+        SUPABASE_STORAGE_BUCKET,
+        SUPABASE_STORAGE_S3_ENDPOINT,
+        SUPABASE_STORAGE_ACCESS_KEY_ID,
+        SUPABASE_STORAGE_SECRET_ACCESS_KEY,
+    ]
+)
+
+if not DEBUG and not _SUPABASE_STORAGE_READY:
+    raise ImproperlyConfigured(
+        "Supabase Storage is required in production. Set "
+        "SUPABASE_STORAGE_BUCKET, SUPABASE_STORAGE_S3_ENDPOINT, "
+        "SUPABASE_STORAGE_ACCESS_KEY_ID and "
+        "SUPABASE_STORAGE_SECRET_ACCESS_KEY."
+    )
+
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        )
+    },
+}
+
+if _SUPABASE_STORAGE_READY:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": SUPABASE_STORAGE_ACCESS_KEY_ID,
+            "secret_key": SUPABASE_STORAGE_SECRET_ACCESS_KEY,
+            "bucket_name": SUPABASE_STORAGE_BUCKET,
+            "endpoint_url": SUPABASE_STORAGE_S3_ENDPOINT,
+            "region_name": SUPABASE_STORAGE_REGION,
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "querystring_auth": SUPABASE_STORAGE_QUERYSTRING_AUTH,
+            "file_overwrite": False,
+            "default_acl": None,
+        },
+    }
+else:
+    STORAGES["default"] = {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    }
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

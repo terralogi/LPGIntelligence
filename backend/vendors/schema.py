@@ -18,9 +18,17 @@ class VendorType(DjangoObjectType):
         return info.context.loaders.inventory.load(("vendor", self.pk))
 
 
+def _require_auth(info):
+    user = info.context.user
+    if not user or not user.is_authenticated:
+        raise PermissionError("Authentication required.")
+    return user
+
+
 class Query(graphene.ObjectType):
     vendor = graphene.Field(VendorType, id=graphene.ID(required=True))
     all_vendors = graphene.List(VendorType, is_active=graphene.Boolean())
+    my_vendor = graphene.Field(VendorType)
 
     def resolve_vendor(root, info, id):
         return Vendor.objects.filter(pk=id).first()
@@ -30,6 +38,10 @@ class Query(graphene.ObjectType):
         if is_active is not None:
             qs = qs.filter(is_active=is_active)
         return qs
+
+    def resolve_my_vendor(root, info):
+        user = _require_auth(info)
+        return Vendor.objects.filter(user=user).first()
 
 
 # ---------- Mutations ----------

@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { EmptyState } from '@/components/ui/States';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { usePortalData } from '@/lib/data/DataProvider';
 import { cn } from '@/lib/cn';
 
@@ -18,15 +20,60 @@ type Action = 'sold' | 'empty' | 'damaged';
 
 export default function VendorScanPage() {
   const { brandById, cylinders } = usePortalData().data;
+  const { mode } = useAppMode();
   const [scanning, setScanning] = useState(true);
   const [manual, setManual] = useState('');
   const [result, setResult] = useState<Action | null>(null);
-  const cylinder = cylinders[0];
+  const [activeSerial, setActiveSerial] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const cylinder =
+    (activeSerial
+      ? cylinders.find((item) => item.serial === activeSerial)
+      : null) ?? cylinders[0];
+
+  if (!cylinder) {
+    return (
+      <div>
+        <MobileHeader title="Scan cylinder" subtitle="Point at the QR label" backHref="/vendor/home" />
+        <div className="px-4 py-4">
+          <EmptyState
+            title="No cylinders to scan"
+            hint="Cylinders currently held by your shop will appear here."
+          />
+        </div>
+      </div>
+    );
+  }
+
   const brand = brandById(cylinder.brandId);
 
   function reset() {
     setScanning(true);
     setResult(null);
+    setLookupError(null);
+  }
+
+  function simulateScan() {
+    const first = cylinders[0];
+    if (!first) return;
+    setLookupError(null);
+    setActiveSerial(first.serial);
+    setScanning(false);
+  }
+
+  function lookup() {
+    const serial = manual.trim().toLowerCase();
+    if (!serial) return;
+    const found = cylinders.find(
+      (item) => item.serial.toLowerCase() === serial,
+    );
+    if (!found) {
+      setLookupError('No cylinder held by your shop matches that serial.');
+      return;
+    }
+    setLookupError(null);
+    setActiveSerial(found.serial);
+    setScanning(false);
   }
 
   return (
@@ -56,7 +103,7 @@ export default function VendorScanPage() {
             </p>
             <button
               type="button"
-              onClick={() => setScanning(false)}
+              onClick={scanning ? simulateScan : reset}
               className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-white/10 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15"
             >
               <Camera className="h-4 w-4" aria-hidden />
@@ -75,15 +122,21 @@ export default function VendorScanPage() {
           />
           <button
             type="button"
-            onClick={() => {
-              setManual('');
-              setScanning(false);
-            }}
+            onClick={lookup}
             className="min-h-[36px] rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white"
           >
             Look up
           </button>
         </div>
+
+        {lookupError ? (
+          <p
+            role="alert"
+            className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-inset ring-rose-200"
+          >
+            {lookupError}
+          </p>
+        ) : null}
 
         {!scanning ? (
           <div className="mt-4 space-y-3">
@@ -138,6 +191,11 @@ export default function VendorScanPage() {
                   Scan another
                 </button>
               </div>
+            ) : mode === 'live' ? (
+              <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-600 ring-1 ring-inset ring-slate-200">
+                Cylinder lookups use live records. Recording a scan action is
+                not connected in this build.
+              </div>
             ) : (
               <div className="grid gap-2">
                 <ActionButton
@@ -168,8 +226,9 @@ export default function VendorScanPage() {
           <div className="mt-4 flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-2.5 text-primary-800 ring-1 ring-inset ring-primary-200">
             <ScanLine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p className="text-xs leading-relaxed">
-              Scanning updates stock in real time and keeps an EPRA audit trail for every
-              cylinder movement.
+              {mode === 'live'
+                ? 'Cylinder lookups use live records. Recording a movement is not connected yet.'
+                : 'Scanning updates stock in real time and keeps an EPRA audit trail for every cylinder movement.'}
             </p>
           </div>
         )}

@@ -38,8 +38,8 @@ class TestOrderModel:
 
 @pytest.mark.django_db
 class TestOrderMutations:
-    def test_create_order_with_items(self, execute_query):
-        vendor = VendorFactory()
+    def test_create_order_with_items(self, execute_query, user):
+        vendor = VendorFactory(user=user)
         brand = BrandFactory()
         BrandPriceFactory(brand=brand, cylinder_size="13kg", refill_price_kes=1800)
 
@@ -72,8 +72,8 @@ class TestOrderMutations:
         assert data["ok"] is True
         assert data["order"]["orderNumber"].startswith("ORD-")
 
-    def test_create_order_explicit_price(self, execute_query):
-        vendor = VendorFactory()
+    def test_create_order_explicit_price(self, execute_query, user):
+        vendor = VendorFactory(user=user)
         brand = BrandFactory()
 
         result = execute_query(
@@ -126,3 +126,46 @@ class TestOrderQueries:
         )
         assert result.errors is None
         assert len(result.data["ordersByVendor"]) == 2
+
+
+@pytest.mark.django_db
+class TestVendorScopedOrderQueries:
+    def test_my_vendor_orders_only_returns_own_orders(self, execute_query, user):
+        vendor = VendorFactory(user=user)
+        other_vendor = VendorFactory()
+        mine = OrderFactory(vendor=vendor)
+        OrderFactory(vendor=other_vendor)
+
+        result = execute_query("{ myVendorOrders { id } }")
+        assert result.errors is None
+        assert [row["id"] for row in result.data["myVendorOrders"]] == [str(mine.pk)]
+
+    def test_my_vendor_orders_empty_without_profile(self, execute_query):
+        result = execute_query("{ myVendorOrders { id } }")
+        assert result.errors is None
+        assert result.data["myVendorOrders"] == []
+
+
+@pytest.mark.django_db
+class TestCreateOrderOwnership:
+    def test_create_order_rejects_another_vendor(self, execute_query, user):
+        VendorFactory(user=user)
+        other_vendor = VendorFactory()
+        brand = BrandFactory()
+
+        result = execute_query(
+            """
+            mutation($vendorId: ID!, $brandId: ID!) {
+                createOrder(
+                    vendorId: $vendorId
+                    preferredDeliveryDate: "2026-12-31"
+                    items: [
+                        { brandId: $brandId, cylinderSize: "13kg", quantity: 1, unitPriceKes: "1800.00" }
+                    ]
+                ) { ok }
+            }
+            """,
+            variables={"vendorId": str(other_vendor.pk), "brandId": str(brand.pk)},
+        )
+        assert result.errors is not None
+        assert "own vendor" in str(result.errors[0])

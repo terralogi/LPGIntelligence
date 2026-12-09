@@ -17,11 +17,12 @@ export function LiveNotConnected({ area }: { area: string }) {
             <ShieldAlert className="h-6 w-6" aria-hidden />
           </span>
           <h1 className="mt-3 text-lg font-bold text-slate-900">
-            Live {area} is not connected in this build
+            Live {area} is not available yet
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            This environment has no authoritative live data connection for this
-            workspace, so it will not show sample records as if they were real.
+            This workspace does not have a live data connection in this
+            environment. Sign in with an approved account or contact the team for
+            access.
           </p>
           <div className="mt-4 space-y-2">
             <Link
@@ -35,7 +36,7 @@ export function LiveNotConnected({ area }: { area: string }) {
               onClick={() => void signOut()}
               className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Sign out and use a demo account
+              Sign out
             </button>
           </div>
         </div>

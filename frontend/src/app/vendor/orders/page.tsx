@@ -110,7 +110,7 @@ export default function VendorOrdersPage() {
               hint={
                 tab === 'Drafts'
                   ? 'Drafts are saved on this device and need online review before submission.'
-                  : 'New orders you place will appear here with live status updates.'
+                  : 'New orders you place will appear here with their current status.'
               }
             />
           ) : (

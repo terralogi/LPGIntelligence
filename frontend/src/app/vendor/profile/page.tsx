@@ -18,10 +18,12 @@ import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { InstallAppCard } from '@/components/pwa/InstallAppCard';
 import { formatPhone } from '@/lib/format';
 import { usePortalData } from '@/lib/data/DataProvider';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { cn } from '@/lib/cn';
 
 export default function VendorProfilePage() {
   const { vendor } = usePortalData().data;
+  const { mode } = useAppMode();
   const [notifications, setNotifications] = useState(true);
   const [language, setLanguage] = useState<'EN' | 'SW'>('EN');
 
@@ -46,17 +48,26 @@ export default function VendorProfilePage() {
                 Verified vendor · {vendor.shopType}
               </p>
             </div>
-            <Link
-              href="/vendor/onboarding"
-              className="min-h-[36px] rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Edit
-            </Link>
+            {mode === 'live' ? (
+              <a
+                href="mailto:support@lpgdel.com"
+                className="min-h-[36px] rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Request change
+              </a>
+            ) : (
+              <Link
+                href="/vendor/onboarding"
+                className="min-h-[36px] rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Edit
+              </Link>
+            )}
           </div>
           <dl className="mt-4 space-y-2 text-xs">
             <Row icon={Store} label="Shop" value={`${vendor.location}, ${vendor.county}`} />
             <Row icon={Phone} label="Phone" value={formatPhone(vendor.phone)} />
-            <Row icon={BadgeCheck} label="KRA PIN" value={vendor.kraPin} />
+            <Row icon={BadgeCheck} label="Registration" value={vendor.kraPin || 'Not recorded'} />
           </dl>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {vendor.brandsCarried.map((b) => (

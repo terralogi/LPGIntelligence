@@ -17,7 +17,10 @@ def rf():
 @pytest.fixture
 def graphql_request(rf, db):
     """A fake request with DataLoader registry attached (anonymous)."""
+    from django.contrib.auth.models import AnonymousUser
+
     request = rf.post("/graphql/")
+    request.user = AnonymousUser()
     request.loaders = DataLoaderRegistry()
     return request
 
