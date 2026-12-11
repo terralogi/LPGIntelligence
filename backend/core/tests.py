@@ -1,5 +1,6 @@
 """Authentication and membership GraphQL tests."""
 
+import jwt
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -144,3 +145,81 @@ class TestGoogleAuth:
         assert result.data["me"]["memberships"] == [
             {"role": "brand-manager"}
         ]
+
+
+@pytest.mark.django_db
+class TestRealtimeToken:
+    def test_token_is_null_when_unconfigured(self, execute_query, settings):
+        settings.SUPABASE_JWT_SECRET = ""
+        result = execute_query("{ realtimeToken }")
+        assert result.errors is None
+        assert result.data["realtimeToken"] is None
+
+    def test_token_carries_scoped_claims(self, execute_query, user, settings):
+        from distributors.models import Distributor
+        from vendors.models import Vendor
+
+        settings.SUPABASE_JWT_SECRET = (
+            "test-supabase-jwt-secret-with-at-least-32-bytes"
+        )
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        UserMembership.objects.create(
+            user=user, role="admin", organization="LPGINTELLIGENCE"
+        )
+        vendor = Vendor.objects.create(
+            user=user, business_name="Test Shop", phone_number="+254712345678"
+        )
+        distributor = Distributor.objects.create(
+            user=user,
+            business_name="Test Haulage",
+            registration_number="REG-1",
+            license_number="LIC-1",
+            email="ops@example.com",
+            phone_number="+254712345678",
+            warehouse_address="Industrial Area",
+            city="Nairobi",
+            county="Nairobi",
+            fleet_size=2,
+            warehouse_capacity=500,
+        )
+
+        result = execute_query("{ realtimeToken }")
+        assert result.errors is None
+
+        claims = jwt.decode(
+            result.data["realtimeToken"],
+            settings.SUPABASE_JWT_SECRET,
+            algorithms=["HS256"],
+            audience="authenticated",
+        )
+        assert claims["sub"] == str(user.pk)
+        assert claims["role"] == "authenticated"
+        assert claims["is_staff"] is True
+        assert claims["app_roles"] == ["admin"]
+        assert claims["vendor_id"] == str(vendor.pk)
+        assert claims["distributor_id"] == str(distributor.pk)
+        assert claims["exp"] > claims["iat"]
+
+    def test_token_is_null_for_anonymous(self, graphql_request):
+        from lpgdel.schema import schema
+
+        result = schema.execute(
+            "{ realtimeToken }", context_value=graphql_request
+        )
+        assert result.errors is None
+        assert result.data["realtimeToken"] is None
+
+
+@pytest.mark.django_db
+class TestSeedCatalogue:
+    def test_seed_catalogue_is_idempotent(self):
+        from brands.models import Brand, BrandPrice
+
+        call_command("seed_catalogue", verbosity=0)
+        call_command("seed_catalogue", verbosity=0)
+
+        assert Brand.objects.count() == 6
+        assert BrandPrice.objects.count() == 24
+        assert Brand.objects.filter(is_active=True).count() == 6
+        assert BrandPrice.objects.filter(refill_price_kes__gt=0).count() == 24

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
+import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from graphql_jwt.shortcuts import get_token, get_user_by_token
@@ -154,6 +156,50 @@ def user_organization(user: User) -> str:
 
 def is_demo_user(user: User) -> bool:
     return user.memberships.filter(is_demo=True).exists()
+
+
+def supabase_realtime_claims(user: User) -> dict[str, Any]:
+    """Supabase JWT claims consumed by the scoped Realtime RLS policies.
+
+    Mirrors `supabase/migrations/001_realtime.sql`: the Postgres role is
+    `authenticated`, and tenant scope comes from `vendor_id`,
+    `distributor_id`, `is_staff` and `app_roles`.
+    """
+    from distributors.models import Distributor
+    from vendors.models import Vendor
+
+    vendor_id = (
+        Vendor.objects.filter(user=user).values_list("id", flat=True).first()
+    )
+    distributor_id = (
+        Distributor.objects.filter(user=user).values_list("id", flat=True).first()
+    )
+
+    return {
+        "sub": str(user.pk),
+        "role": "authenticated",
+        "aud": "authenticated",
+        "email": user.email or "",
+        "vendor_id": str(vendor_id) if vendor_id is not None else None,
+        "distributor_id": (
+            str(distributor_id) if distributor_id is not None else None
+        ),
+        "is_staff": bool(user.is_staff),
+        "app_roles": user_roles(user),
+    }
+
+
+def issue_supabase_token(user: User) -> str:
+    """Sign a short-lived Supabase JWT for Realtime subscriptions."""
+    secret = getattr(settings, "SUPABASE_JWT_SECRET", "")
+    if not secret:
+        raise AuthError("Realtime is not configured.")
+
+    issued_at = int(time.time())
+    ttl = int(getattr(settings, "SUPABASE_REALTIME_TOKEN_TTL", 3600))
+    payload = supabase_realtime_claims(user)
+    payload.update({"iat": issued_at, "exp": issued_at + ttl})
+    return jwt.encode(payload, secret, algorithm="HS256")
 
 
 def issue_token(user: User, context=None) -> str:

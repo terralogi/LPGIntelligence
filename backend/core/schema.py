@@ -105,10 +105,25 @@ class GoogleAuth(graphene.Mutation):
 
 class Query(graphene.ObjectType):
     me = graphene.Field(UserType)
+    realtime_token = graphene.String(
+        description=(
+            "Short-lived Supabase JWT for Realtime. Null when Realtime is "
+            "unconfigured or the caller is anonymous."
+        )
+    )
 
     def resolve_me(root, info):
         user = info.context.user
         return user if user and user.is_authenticated else None
+
+    def resolve_realtime_token(root, info):
+        user = info.context.user
+        if not user or not user.is_authenticated:
+            return None
+        try:
+            return auth.issue_supabase_token(user)
+        except auth.AuthError:
+            return None
 
 
 class Mutation(graphene.ObjectType):

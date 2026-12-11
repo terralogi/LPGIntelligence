@@ -109,9 +109,15 @@ export function DashboardEntry({
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] text-slate-500">Signed in as</p>
                 <p className="text-base font-bold text-slate-900">{user.name}</p>
-                <p className="truncate text-xs text-slate-500">
-                  {user.roleLabel} · {user.organization}
-                </p>
+                {user.roleLabel || user.organization ? (
+                  <p className="truncate text-xs text-slate-500">
+                    {[user.roleLabel, user.organization].filter(Boolean).join(' · ')}
+                  </p>
+                ) : (
+                  <p className="truncate text-xs text-slate-500">
+                    No role or workspace assigned yet
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -123,50 +129,93 @@ export function DashboardEntry({
               </button>
             </div>
 
-            <h1 className="mt-8 text-2xl font-extrabold tracking-tight text-slate-900">
-              Choose your workspace
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              You have access to {workspaces.length} workspace
-              {workspaces.length === 1 ? '' : 's'}. Each one opens its own navigation and data
-              scope.
-            </p>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {workspaces.map((workspace) => (
-                <Link
-                  key={workspace.id}
-                  href={workspace.landing}
-                  className="group flex flex-col rounded-xl border border-slate-300 bg-white p-4 shadow-card transition-colors hover:border-primary-400 hover:bg-primary-50/30"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary-50 text-primary-700">
-                      <Building2 className="h-5 w-5" aria-hidden />
-                    </span>
-                    <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 ring-1 ring-inset ring-slate-300">
-                      {workspace.scope}
-                    </span>
-                  </div>
-                  <h2 className="mt-3 text-base font-bold text-slate-900 group-hover:text-primary-700">
-                    {workspace.title}
-                  </h2>
-                  <p className="text-xs font-medium text-slate-600">{workspace.organization}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                    {workspace.description}
-                  </p>
-                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary-700">
-                    Open workspace
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </span>
-                </Link>
-              ))}
-            </div>
-
             {workspaces.length === 0 ? (
-              <p className="mt-4 rounded-lg border border-slate-300 bg-white p-4 text-sm text-slate-500">
-                No workspaces are assigned to this account. Contact a platform administrator.
-              </p>
-            ) : null}
+              <div
+                role="status"
+                className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-card"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800">
+                    <ShieldAlert className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <h1 className="text-lg font-bold text-slate-900">
+                      Your account needs workspace access
+                    </h1>
+                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-700">
+                      You are signed in, but no role or workspace has been assigned to this
+                      account yet. Ask your organization administrator to grant access, then
+                      sign in again.
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void switchAccount()}
+                        disabled={busy !== null}
+                        className="inline-flex min-h-[40px] items-center rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
+                      >
+                        {busy === 'switch' ? 'Signing out…' : 'Sign out'}
+                      </button>
+                      <a
+                        href="mailto:support@lpgdel.com"
+                        className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Contact support
+                      </a>
+                      <Link
+                        href="/"
+                        className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Back to home
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <h1 className="mt-8 text-2xl font-extrabold tracking-tight text-slate-900">
+                  Choose your workspace
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                  You have access to {workspaces.length} workspace
+                  {workspaces.length === 1 ? '' : 's'}. Each one opens its own navigation and
+                  data scope.
+                </p>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {workspaces.map((workspace) => (
+                    <Link
+                      key={workspace.id}
+                      href={workspace.landing}
+                      className="group flex flex-col rounded-xl border border-slate-300 bg-white p-4 shadow-card transition-colors hover:border-primary-400 hover:bg-primary-50/30"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary-50 text-primary-700">
+                          <Building2 className="h-5 w-5" aria-hidden />
+                        </span>
+                        <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 ring-1 ring-inset ring-slate-300">
+                          {workspace.scope}
+                        </span>
+                      </div>
+                      <h2 className="mt-3 text-base font-bold text-slate-900 group-hover:text-primary-700">
+                        {workspace.title}
+                      </h2>
+                      <p className="text-xs font-medium text-slate-600">
+                        {workspace.organization}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                        {workspace.description}
+                      </p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary-700">
+                        Open workspace
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
         ) : (
           <section className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-float lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)]">

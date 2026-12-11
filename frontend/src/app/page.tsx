@@ -89,7 +89,7 @@ const AUDIENCES = [
     title: 'Drivers',
     body: 'Work through assigned stops and record delivery handoffs.',
     action: 'Open distributor app',
-    href: '/distributor/routes',
+    href: '/distributor/onboarding',
   },
   {
     icon: Building2,
@@ -160,7 +160,7 @@ const PLATFORMS: Array<{
     capabilities: ['Assigned routes', 'Delivery checklist', 'Truck stock'],
     modules: 'DistributorOS',
     status: 'Available',
-    href: '/distributor/routes',
+    href: '/distributor/onboarding',
     cta: 'Open distributor app',
     app: 'distributor',
   },

@@ -2,19 +2,41 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useQuery } from '@apollo/client';
 import { ArrowRight, CheckCircle2, Info, MapPin, Package, ShieldCheck } from 'lucide-react';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { CylinderStepper } from '@/components/ui/CylinderStepper';
 import { formatKES } from '@/lib/format';
-import type { CylinderSize } from '@/lib/mock';
+import type { CylinderSize } from '@/lib/domain-types';
 import { usePortalData } from '@/lib/data/DataProvider';
+import {
+  LIVE_BRANDS_QUERY,
+  mapLiveBrands,
+  sizesWithPrices,
+  type LiveBrandsResult,
+} from '@/lib/data/live-brands';
+import { useAppMode } from '@/components/mode/AppModeProvider';
 import { cn } from '@/lib/cn';
 
 const LOCATIONS = ['Karen', 'Kilimani', 'Westlands', 'Ngong Road', 'Mombasa Road'];
 const DELIVERY_FEE = 300;
 
 export default function CustomerOnboardingPage() {
-  const { CYLINDER_SIZES, brands } = usePortalData().data;
+  const portalData = usePortalData();
+  const { mode } = useAppMode();
+  const { data: liveBrands } = useQuery<LiveBrandsResult>(LIVE_BRANDS_QUERY, {
+    skip: mode !== 'live',
+    fetchPolicy: 'cache-and-network',
+    errorPolicy: 'all',
+  });
+  const demoData = mode === 'demo' ? portalData.data : null;
+  const brands = demoData
+    ? demoData.brands
+    : mapLiveBrands(liveBrands?.allBrands);
+  const cylinderSizes = demoData
+    ? demoData.CYLINDER_SIZES
+    : sizesWithPrices(brands, ['6kg', '13kg', '22kg', '48kg']);
+
   const [location, setLocation] = useState('Karen');
   const [brandId, setBrandId] = useState('rubis');
   const [size, setSize] = useState<CylinderSize>('13kg');
@@ -22,18 +44,44 @@ export default function CustomerOnboardingPage() {
   const [previewed, setPreviewed] = useState(false);
 
   const brand = brands.find((item) => item.id === brandId) ?? brands[0];
-  const unitPrice = brand.prices[size];
+
+  if (!brand) {
+    return (
+      <div className="mx-auto min-h-screen w-full max-w-md bg-background shadow-float">
+        <MobileHeader
+          title="Customer catalogue"
+          subtitle="Find and order LPG nearby"
+          backHref="/"
+        />
+        <div className="space-y-4 px-4 py-4">
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-900">
+            No brands with pricing are available yet. Contact support to finish
+            setting up the customer catalogue.
+          </p>
+          <Link
+            href="/"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Back to landing
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const unitPrice = brand.prices[size] ?? 0;
   const total = unitPrice * quantity + DELIVERY_FEE;
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-md bg-background shadow-float">
       <MobileHeader
-        title="Customer preview"
+        title="Customer catalogue"
         subtitle="Find and order LPG nearby"
         backHref="/"
         right={
           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-            Preview
+            Catalogue
           </span>
         }
       />
@@ -98,7 +146,7 @@ export default function CustomerOnboardingPage() {
         <section>
           <h2 className="mb-2 text-sm font-bold text-slate-900">Cylinder size</h2>
           <div className="flex flex-wrap gap-1.5">
-            {CYLINDER_SIZES.map((option) => (
+            {cylinderSizes.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -156,18 +204,18 @@ export default function CustomerOnboardingPage() {
             className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-accent-500 text-sm font-bold text-slate-900 hover:bg-accent-400"
           >
             <Package className="h-4 w-4" aria-hidden />
-            Preview order request
+            Review request
           </button>
 
           {previewed ? (
             <div role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-emerald-800 ring-1 ring-inset ring-emerald-200">
               <p className="flex items-center gap-2 text-sm font-semibold">
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
-                Preview complete
+                Request reviewed
               </p>
               <p className="mt-1 text-xs">
-                No order was placed. In production, a participating shop would confirm
-                availability and a delivery window.
+                Ordering will be enabled once customer accounts go live. A participating
+                shop would then confirm availability and a delivery window.
               </p>
             </div>
           ) : null}
@@ -176,14 +224,14 @@ export default function CustomerOnboardingPage() {
         <div className="flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-2.5 text-primary-800 ring-1 ring-inset ring-primary-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <p className="text-xs leading-relaxed">
-            Interactive preview only. Prices, availability and delivery windows are
-            representative and depend on participating operators.
+            Catalogue prices and availability are representative and depend on
+            participating operators.
           </p>
         </div>
 
         <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2.5 text-xs text-slate-600 ring-1 ring-inset ring-slate-300">
           <ShieldCheck className="h-4 w-4 text-primary-600" aria-hidden />
-          M-Pesa and customer accounts are not connected in this preview.
+          M-Pesa and customer accounts are not connected yet.
         </div>
 
         <Link

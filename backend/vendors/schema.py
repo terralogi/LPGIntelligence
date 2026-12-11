@@ -2,13 +2,16 @@ import graphene
 from graphene_django import DjangoObjectType
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils import timezone
 
 from .models import Vendor
+from brands.schema import BrandType
 from cylinders.schema import CylinderInventoryType
 
 
 class VendorType(DjangoObjectType):
     inventory = graphene.List(CylinderInventoryType)
+    brands = graphene.List(lambda: BrandType)
 
     class Meta:
         model = Vendor
@@ -16,6 +19,9 @@ class VendorType(DjangoObjectType):
 
     def resolve_inventory(self, info):
         return info.context.loaders.inventory.load(("vendor", self.pk))
+
+    def resolve_brands(self, info):
+        return self.brands.all()
 
 
 def _require_auth(info):
@@ -65,21 +71,70 @@ class RegisterVendor(graphene.Mutation):
         county = graphene.String()
         latitude = graphene.Decimal()
         longitude = graphene.Decimal()
+        brand_ids = graphene.List(graphene.ID)
+        accept_terms = graphene.Boolean(required=True)
 
     vendor = graphene.Field(VendorType)
     ok = graphene.Boolean()
 
     @transaction.atomic
-    def mutate(root, info, username, password, **kwargs):
-        email = kwargs.pop("email", "")
+    def mutate(root, info, username, password, accept_terms, **kwargs):
+        from django.contrib.auth.password_validation import validate_password
+
+        if not accept_terms:
+            raise ValueError("You must accept the terms to register.")
+        if User.objects.filter(username=username).exists():
+            raise ValueError("An account with this email already exists.")
+        validate_password(password)
+
+        email = kwargs.pop("email", "") or ""
+        brand_ids = kwargs.pop("brand_ids", None) or []
+        for key in ("owner_name", "mpesa_number", "physical_address", "city", "county"):
+            if kwargs.get(key) is None:
+                kwargs[key] = ""
+        kwargs["shop_type"] = kwargs.get("shop_type") or "standalone"
+        registration_number = kwargs.get("registration_number")
+        if (
+            registration_number
+            and Vendor.objects.filter(registration_number=registration_number).exists()
+        ):
+            raise ValueError("That registration number is already in use.")
+
         user = User.objects.create_user(
             username=username, password=password, email=email
         )
-        vendor = Vendor(user=user, email=email, **kwargs)
+        vendor = Vendor(
+            user=user,
+            email=email,
+            terms_accepted_at=timezone.now(),
+            **kwargs,
+        )
         vendor.full_clean()
         vendor.save()
+        if brand_ids:
+            vendor.brands.set(brand_ids)
         return RegisterVendor(vendor=vendor, ok=True)
+
+
+class VerifyVendor(graphene.Mutation):
+    """Platform staff mark a newly registered vendor as verified."""
+
+    class Arguments:
+        vendor_id = graphene.ID(required=True)
+
+    vendor = graphene.Field(VendorType)
+    ok = graphene.Boolean()
+
+    def mutate(root, info, vendor_id):
+        user = _require_auth(info)
+        if not user.is_staff:
+            raise PermissionError("Only platform staff can verify vendors.")
+        vendor = Vendor.objects.get(pk=vendor_id)
+        vendor.is_verified = True
+        vendor.save(update_fields=["is_verified", "updated_at"])
+        return VerifyVendor(vendor=vendor, ok=True)
 
 
 class Mutation(graphene.ObjectType):
     register_vendor = RegisterVendor.Field()
+    verify_vendor = VerifyVendor.Field()

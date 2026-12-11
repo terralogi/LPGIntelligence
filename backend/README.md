@@ -97,7 +97,10 @@ python manage.py migrate
 # 5. Create superuser
 python manage.py createsuperuser
 
-# 6. Start server
+# 6. Seed the cylinder brand catalogue used by public onboarding
+python manage.py seed_catalogue --admin-username <your-superuser>
+
+# 7. Start server
 python manage.py runserver
 ```
 
@@ -130,6 +133,10 @@ See [QUICKSTART.md](QUICKSTART.md) for detailed setup and development guide.
   `python manage.py seed_demo_accounts`. Demo emails use the reserved
   `demo.lpgintel.test` domain and have no usable password unless `DEMO_PASSWORD` is
   explicitly set for local development.
+- **Onboarding catalogue**: `python manage.py seed_catalogue` creates or updates
+  the canonical cylinder brands and prices used by vendor/customer onboarding.
+  Registration creates real accounts; phone verification stays pending until an
+  SMS provider is configured, and distributor accounts require staff approval.
 
 ## 🔌 API Example
 
@@ -230,15 +237,21 @@ query {
 
 ```bash
 # Run all tests
-python manage.py test
+pytest
 
 # Test specific module
-python manage.py test brands
-python manage.py test services.brands
+pytest brands/tests.py -q
+
+# HTTP/JWT/GraphQL end-to-end suite: every demo persona plus vendor,
+# distributor and admin business flows (real /graphql/ URL + JWT middleware)
+pytest core/test_e2e_personas.py -q
+
+# Login → role activities → logout for each actor: brand manager, distributor
+# manager, plant operator, EPRA regulator, admin, vendor and anonymous consumer
+pytest core/test_e2e_actor_journeys.py -q
 
 # With coverage
-coverage run --source='.' manage.py test
-coverage report
+pytest --cov=.
 ```
 
 ## 📖 Documentation

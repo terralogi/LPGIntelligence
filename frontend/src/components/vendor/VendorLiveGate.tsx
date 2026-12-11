@@ -12,6 +12,7 @@ import {
   mapVendorLiveData,
   type VendorLiveQueryResult,
 } from '@/lib/data/vendor-live';
+import { useRealtimeRefresh } from '@/lib/supabase';
 
 /**
  * Live vendor workspace gate.
@@ -21,11 +22,18 @@ import {
  * `usePortalData`.
  */
 export function VendorLiveGate({ children }: { children: React.ReactNode }) {
-  const { data, loading, error } = useQuery<VendorLiveQueryResult>(
+  const { data, loading, error, refetch } = useQuery<VendorLiveQueryResult>(
     VENDOR_LIVE_QUERY,
     {
       fetchPolicy: 'cache-and-network',
       errorPolicy: 'all',
+    },
+  );
+
+  useRealtimeRefresh(
+    ['orders', 'order_items', 'payments', 'cylinder_inventory'],
+    () => {
+      void refetch();
     },
   );
 
@@ -85,6 +93,12 @@ function VendorSignIn() {
             className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
           >
             Sign in
+          </a>
+          <a
+            href="/vendor/onboarding"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-primary-200 bg-primary-50 px-4 text-sm font-semibold text-primary-700 hover:bg-primary-100"
+          >
+            New vendor? See vendor setup
           </a>
           <a
             href="/"

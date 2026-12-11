@@ -42,6 +42,8 @@ class Distributor(TimestampedModel):
     is_active = models.BooleanField(default=True)
     is_approved = models.BooleanField(default=False)
     approval_date = models.DateField(null=True, blank=True)
+    phone_verified = models.BooleanField(default=False)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "distributors"

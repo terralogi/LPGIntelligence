@@ -61,7 +61,7 @@ const PLATFORMS: Array<{
     app: 'vendor',
   },
   {
-    href: '/distributor/routes',
+    href: '/distributor/onboarding',
     eyebrow: 'Available',
     title: 'Distributor PWA',
     description:

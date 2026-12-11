@@ -1,8 +1,8 @@
 # LPG Intelligence --- Platform Architecture
 
 **Document status:** Current baseline, with target direction called out\
-**Version:** 1.6\
-**Date:** 8 December 2026
+**Version:** 1.8\
+**Date:** 10 December 2026
 
 > **How to read this document.** Sections marked **Implemented** describe
 > what exists in this repository today. Items marked **Target** describe
@@ -59,11 +59,11 @@ later in this document.
 | Primary database | Supabase PostgreSQL via `DATABASE_URL` (pooled port 6543); local PostgreSQL or SQLite fallback for zero-config development |
 | File storage | WhiteNoise serves Django static files; Supabase Storage (S3-compatible) is required for production media/uploads |
 | Background work | Supabase `pg_cron` nightly digest plus Edge Functions (`daily-digest`, `mpesa-callback`) |
-| Realtime | Supabase Realtime publications for ops tables; a frontend `useRealtimeRefresh` helper exists but screen-level subscriptions are not wired yet |
+| Realtime | Supabase Realtime publications with scoped RLS; Django signs Supabase JWTs, the BFF delivers them, and the vendor PWA plus notifications card subscribe live. Other live screens still refetch manually |
 | Payments | M-Pesa callback ingestion and manual / cash payment recording |
 | Routing | Nearest-neighbour clustering plus haversine distance; Google Maps integration is planned |
 | Deployment | Docker Compose (`web`, `frontend`, optional local `db`) with Supabase-hosted services |
-| Not implemented | Live operational data wiring for distributor, customer and dashboard roles; screen-level Realtime subscriptions; Redis; Celery; PostGIS; transactional outbox; analytics warehouse; billing / entitlements; security seals; offline action queue; ERP / POS / regulatory integrations |
+| Not implemented | Live operational data wiring for distributor, customer and dashboard roles; Realtime subscriptions on the remaining screens; Redis; Celery; PostGIS; transactional outbox; analytics warehouse; billing / entitlements; security seals; offline action queue; ERP / POS / regulatory integrations |
 
 ## 3. Product suite and experiences
 
@@ -843,10 +843,13 @@ requirements.
 -   Tenant-style isolation is enforced per resolver, not by a shared
     tenant model or database policy. Coverage should be audited and
     tested as the API grows.
--   Supabase row-level security is currently enabled for Realtime
-    delivery with an **open anon SELECT policy** on operational tables
-    (`supabase/migrations/001_realtime.sql`). This is an explicit MVP
-    caveat and must be replaced with scoped policies.
+-   Realtime access uses scoped RLS: anon SELECT is revoked, and
+    `authenticated` policies match `vendor_id`, `distributor_id`,
+    `is_staff` and `app_roles` claims. Django now mints these Supabase
+    JWTs, the BFF delivers them, and the frontend calls
+    `supabase.realtime.setAuth` before subscribing. Vendor and
+    notification screens subscribe live; distributor, customer and
+    dashboard screens still refetch manually.
 -   There is no MFA, policy engine, field-level access control or
     sensitive-read audit log yet.
 -   The platform does not currently run behind a CDN or WAF.
@@ -989,14 +992,29 @@ for dashboard and PWA live updates:
 -   `notifications`
 
 `supabase/migrations/001_realtime.sql` publishes these tables, sets
-`REPLICA IDENTITY FULL` and creates anon SELECT policies for Realtime
-delivery. The current open policy is an MVP caveat; scoped policies are
-required before production.
+`REPLICA IDENTITY FULL`, enables RLS and applies scoped policies. The
+`anon` role has no access; `authenticated` clients see only rows matching
+their `vendor_id`, `distributor_id`, `is_staff` and `app_roles` JWT
+claims. Realtime clients therefore need a Supabase-signed JWT, not just
+the anon key.
 
-The frontend includes a `useRealtimeRefresh` helper that subscribes with
-the Supabase anon key and refetches Apollo queries. No screen mounts it
-yet, and the dashboard currently renders demo data, so realtime updates
-are not visible in the UI at this stage.
+The bridge is implemented:
+
+1. `core.auth.issue_supabase_token()` signs a short-lived HS256 JWT with
+   the Supabase project secret, resolving the user's vendor/distributor
+   profile and membership roles into RLS claims.
+2. The `realtimeToken` GraphQL query exposes it to authenticated callers.
+3. The Next.js `/api/realtime-token` BFF route exchanges the httpOnly
+   Django cookie for it, so the signing secret never reaches the browser.
+4. `useRealtimeRefresh` calls `supabase.realtime.setAuth(token)`, then
+   subscribes to `postgres_changes` and refetches Apollo queries. It
+   re-mints the token every 45 minutes.
+
+The vendor PWA (`VendorLiveGate`) and `NotificationsCard` now mount the
+helper. Set `SUPABASE_JWT_SECRET` on Django to enable it; when blank the
+`realtimeToken` field returns null and screens silently fall back to
+manual refresh. Remaining role screens will adopt the same helper as
+their live data wiring lands.
 
 ### 10.3 Background jobs
 
@@ -1075,7 +1093,7 @@ never label an un-synchronized action as centrally verified.
 | M-Pesa Daraja | Callback ingestion implemented | `mpesa-callback` Edge Function; STK initiation is not in this repository |
 | Manual / cash payments | Implemented | `recordPayment` mutation; order payment status is derived automatically |
 | Google Identity | Implemented | `googleAuth` mutation; client IDs configured on both frontend and backend |
-| Supabase services | Implemented | Database, Realtime, pg_cron, Edge Functions, Storage, Vault |
+| Supabase services | Implemented | Database, Realtime (scoped RLS), pg_cron, Edge Functions, Storage, Vault |
 | Maps / routing | Heuristic implemented | Nearest-neighbour plus haversine; Google Maps Distance Matrix is planned |
 | SMS / email / messaging | Target | Notifications are in-app only today |
 | ERP / POS systems | Target | Adapters and webhooks not implemented |
@@ -1116,7 +1134,7 @@ where necessary.
 | Mobile / field | Installable PWAs with service workers and web manifests | Live vendor reads and ordering; demo distributor UI; preview scanning and install flows |
 | Backend | Django 6, Graphene-Django, graphql-jwt, WhiteNoise | Domain logic, authorization, GraphQL API, static files |
 | Database | Supabase PostgreSQL (pooled connection); local Postgres / SQLite fallback | Transactional system of record |
-| Realtime | Supabase Realtime | Publications configured; frontend subscriptions not wired |
+| Realtime | Supabase Realtime | Publications + scoped RLS; Django-signed JWTs via BFF; vendor + notifications screens subscribe live |
 | Background processing | Supabase `pg_cron` and Edge Functions (Deno) | Digest, callbacks and scheduled work |
 | Cache | Django local-memory cache | Lightweight caching only (no Redis) |
 | File storage | WhiteNoise for Django static; Supabase Storage (required in production) for media/uploads | Production static and uploads |
@@ -1238,6 +1256,7 @@ Implemented:
 -   Orders, order lines, payments and M-Pesa callback ingestion.
 -   Route optimisation heuristic and route / stop tracking.
 -   Supabase Realtime, nightly digest and Edge Functions.
+-   Scoped RLS policies for Realtime with vendor, distributor and admin JWT claims.
 -   WhiteNoise static serving and a Supabase Storage adapter for media/uploads.
 -   Demo / live mode separation and isolation checks.
 -   Vendor PWA live reads for profile, inventory, orders, payments,
@@ -1248,11 +1267,11 @@ Still open in the foundation:
 -   Wire the distributor, customer and dashboard screens to the GraphQL
     API and replace their live not-connected state with authoritative
     data.
--   Connect screen-level Realtime subscriptions and the notifications
-    UI.
+-   Extend Realtime subscriptions and the notifications UI to the
+    distributor, customer and dashboard screens.
 -   Per-cylinder QR tracking promoted from deprecated mutations to a
     first-class workflow.
--   Scoped RLS policies replacing the open Realtime anon policy.
+-   Deploy cloud Edge Functions and set Vault secrets for the nightly digest.
 -   Automated test coverage for tenant-style authorization boundaries.
 -   Production observability, backups and deployment hardening.
 
@@ -1312,7 +1331,7 @@ can participate without exposing one another's confidential data.
 | Refill source | Plant inspection and transfer records | Plant operating procedures and refill event integration |
 | Security seals | Not implemented | Seal specification, anti-counterfeit threat model and lifecycle |
 | Multi-brand access | Role memberships and resolver checks | Commercial agreements and data-sharing rules |
-| Tenant isolation | Application-level checks; RLS open for Realtime | Shared organization model and scoped RLS rollout |
+| Tenant isolation | Application-level checks; scoped Realtime RLS with Django-minted Supabase JWTs | Shared organization model |
 | Regulatory access | EPRA workspace shell | EPRA requirements, legal basis and procurement |
 | Offline operation | PWA shell only | Permitted offline actions and conflict policy |
 | Analytics | Operational GraphQL reads | Data quality, aggregation and monetization |

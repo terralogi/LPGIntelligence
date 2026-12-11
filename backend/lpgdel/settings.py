@@ -259,6 +259,17 @@ GRAPHQL_JWT = {
     ),
 }
 
+# Supabase Realtime JWT bridge.
+# Django signs short-lived Supabase tokens (HS256) that carry the RLS claims
+# the `001_realtime.sql` policies check: vendor_id, distributor_id, is_staff
+# and app_roles. Use the project's JWT secret (Dashboard → Project Settings →
+# API → JWT Secret). Leave blank to disable Realtime; the frontend then keeps
+# working without live updates.
+SUPABASE_JWT_SECRET = config("SUPABASE_JWT_SECRET", default="")
+SUPABASE_REALTIME_TOKEN_TTL = config(
+    "SUPABASE_REALTIME_TOKEN_TTL", default=3600, cast=int
+)
+
 # Portal authentication
 # Demo mode exposes the demo account chooser and demoLogin mutation. Turn this
 # off in production; real users sign in with Google or username/password.
