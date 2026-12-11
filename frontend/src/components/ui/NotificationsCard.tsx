@@ -8,6 +8,7 @@ import {
   NOTIFICATIONS_QUERY,
 } from '@/lib/queries';
 import { formatRelative } from '@/lib/format';
+import { useRealtimeRefresh } from '@/lib/supabase';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { EmptyState } from '@/components/ui/States';
@@ -30,6 +31,10 @@ export function NotificationsCard({
       refetch();
       onChanged?.();
     },
+  });
+
+  useRealtimeRefresh(['notifications'], () => {
+    void refetch();
   });
 
   const notes: any[] = data?.notifications ?? [];

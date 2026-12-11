@@ -10,6 +10,7 @@ import type {
   StockItem,
   Txn,
 } from '@/lib/domain-types';
+import { normalizeCylinderSize } from '@/lib/data/live-brands';
 
 /**
  * Live GraphQL data for the vendor PWA.
@@ -282,7 +283,6 @@ const SIZE_ORDER: CylinderSize[] = [
   '48kg',
 ];
 
-const SIZE_SET = new Set<string>(SIZE_ORDER);
 
 const SHOP_TYPE_LABELS: Record<string, string> = {
   standalone: 'Retail shop',
@@ -333,8 +333,9 @@ function emptyPrices(): Record<CylinderSize, number> {
 function mapBrand(row: GqlBrand): Brand {
   const prices = emptyPrices();
   for (const price of row.prices ?? []) {
-    if (SIZE_SET.has(price.cylinderSize)) {
-      prices[price.cylinderSize as CylinderSize] = Number(price.refillPriceKes);
+    const size = normalizeCylinderSize(price.cylinderSize);
+    if (size) {
+      prices[size] = Number(price.refillPriceKes);
     }
   }
   return {
@@ -380,12 +381,14 @@ function mapStock(inventory: GqlInventoryRow[]): StockItem[] {
   const grouped = new Map<string, StockItem>();
   for (const row of inventory) {
     const brandId = String(row.brand.id);
-    const key = `${brandId}|${row.cylinderSize}`;
+    const size = normalizeCylinderSize(row.cylinderSize);
+    if (!size) continue;
+    const key = `${brandId}|${size}`;
     const current =
       grouped.get(key) ??
       {
         brandId,
-        size: row.cylinderSize as CylinderSize,
+        size,
         full: 0,
         empty: 0,
         quarantined: 0,
@@ -450,7 +453,7 @@ function mapOrder(row: GqlOrder): Order {
     paymentStatus: row.paymentStatus as PaymentStatus,
     items: row.items.map((item) => ({
       brandId: String(item.brand?.id ?? ''),
-      size: item.cylinderSize as CylinderSize,
+      size: normalizeCylinderSize(item.cylinderSize) ?? '13kg',
       quantity: item.quantity,
       unitPriceKes: Number(item.unitPriceKes),
     })),
@@ -504,7 +507,7 @@ function mapCylinder(row: GqlCylinder): Cylinder {
   return {
     serial: row.serialNumber,
     brandId: String(row.brand?.id ?? ''),
-    size: row.size as CylinderSize,
+    size: normalizeCylinderSize(row.size) ?? '13kg',
     status: row.status as Cylinder['status'],
     location,
     daysIdle: row.daysSinceLastMovement ?? 0,

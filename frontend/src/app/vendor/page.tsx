@@ -1,5 +1,10 @@
 import { redirect } from 'next/navigation';
 
-export default function VendorIndexPage() {
-  redirect('/vendor/home');
+import { getSessionUser } from '@/lib/auth-server';
+
+export const dynamic = 'force-dynamic';
+
+export default async function VendorIndexPage() {
+  const user = await getSessionUser();
+  redirect(user ? '/vendor/home' : '/vendor/onboarding');
 }

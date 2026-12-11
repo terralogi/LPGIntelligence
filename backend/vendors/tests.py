@@ -35,6 +35,7 @@ class TestVendorMutations:
                     physicalAddress: "Market St"
                     city: "Mombasa"
                     county: "Mombasa"
+                    acceptTerms: true
                 ) {
                     ok
                     vendor { businessName }
@@ -43,6 +44,76 @@ class TestVendorMutations:
         """)
         assert result.errors is None
         assert result.data["registerVendor"]["ok"] is True
+        from vendors.models import Vendor
+
+        vendor = Vendor.objects.get(business_name="New Vendor")
+        assert vendor.phone_verified is False
+        assert vendor.terms_accepted_at is not None
+
+    def test_register_vendor_persists_brand_selection(self, execute_query):
+        from vendors.models import Vendor
+
+        brand = BrandFactory()
+        result = execute_query(
+            """
+            mutation Register($brandId: ID!) {
+              registerVendor(
+                username: "brandvendor"
+                password: "securepass123"
+                email: "brandvendor@example.com"
+                businessName: "Brand Vendor"
+                registrationNumber: "VREG-BRAND"
+                phoneNumber: "+254733999998"
+                physicalAddress: "Market St"
+                city: "Nairobi"
+                county: "Nairobi"
+                brandIds: [$brandId]
+                acceptTerms: true
+              ) {
+                ok
+                vendor { id brands { id name } }
+              }
+            }
+            """,
+            {"brandId": str(brand.pk)},
+        )
+        assert result.errors is None
+        vendor = Vendor.objects.get(business_name="Brand Vendor")
+        assert list(vendor.brands.values_list("id", flat=True)) == [brand.pk]
+        assert result.data["registerVendor"]["vendor"]["brands"][0]["id"] == str(
+            brand.pk
+        )
+
+    def test_verify_vendor_requires_staff(self, execute_query, user):
+        from vendors.models import Vendor
+
+        vendor = VendorFactory(is_verified=False)
+
+        denied = execute_query(
+            """
+            mutation Verify($id: ID!) {
+              verifyVendor(vendorId: $id) { ok vendor { isVerified } }
+            }
+            """,
+            {"id": str(vendor.pk)},
+        )
+        assert denied.errors is not None
+        assert "staff" in str(denied.errors[0]).lower()
+
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        allowed = execute_query(
+            """
+            mutation Verify($id: ID!) {
+              verifyVendor(vendorId: $id) { ok vendor { isVerified } }
+            }
+            """,
+            {"id": str(vendor.pk)},
+        )
+        assert allowed.errors is None
+        assert allowed.data["verifyVendor"]["vendor"]["isVerified"] is True
+        vendor.refresh_from_db()
+        assert vendor.is_verified is True
 
 
 @pytest.mark.django_db

@@ -6,3 +6,9 @@ out/
 .DS_Store
 
 supabase/.env.local
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

@@ -34,6 +34,12 @@ class Vendor(TimestampedModel):
     shop_type = models.CharField(
         max_length=50, choices=SHOP_TYPES, default="standalone"
     )
+    brands = models.ManyToManyField(
+        "brands.Brand",
+        related_name="vendors",
+        blank=True,
+        help_text="Cylinder brands this shop sells.",
+    )
 
     # Contact
     owner_name = models.CharField(max_length=100, blank=True, default="")
@@ -71,6 +77,8 @@ class Vendor(TimestampedModel):
     # Status
     is_active = models.BooleanField(default=True)
     is_verified = models.BooleanField(default=False)
+    phone_verified = models.BooleanField(default=False)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "vendors"

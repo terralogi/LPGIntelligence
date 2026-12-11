@@ -18,14 +18,35 @@ npm run dev                  # http://localhost:3000
 
 `npm run typecheck` and `npm run build` must pass.
 
+### End-to-end tests
+
+The browser suite needs a running backend with `DEMO_MODE=True` (the dev default),
+then:
+
+```bash
+npx playwright install chromium-headless-shell   # once
+npm run test:e2e                                 # all personas + vendor PWA
+npm run test:e2e:personas                        # sign-in/workspace flows
+npm run test:e2e:vendor                          # vendor PWA demo preview
+```
+
+Playwright starts Next on `:3100` automatically and calls the backend via
+`BACKEND_GRAPHQL_URL` (default `http://127.0.0.1:8001/graphql/`; override with
+`E2E_BACKEND_URL`). It signs in as all six demo personas, verifies role-scoped
+workspace routing and denied access, signs each one out and confirms workspace
+links are blocked, and checks the vendor PWA preview. Backend API/JWT coverage
+lives in `../backend/core/test_e2e_personas.py` (personas + business flows) and
+`../backend/core/test_e2e_actor_journeys.py` (login → activities → logout per
+actor).
+
 ## Routes
 
 | Surface | Route | Purpose |
 |---|---|---|
 | Landing | `/` | Public landing page (hero, roles, platforms, modules, FAQs, get started) |
 | Selector | `/platforms` | Internal platform chooser |
-| Customer | `/customer/onboarding` | Customer ordering preview |
-| Vendor PWA | `/vendor/onboarding` | 4-step onboarding preview (live registration not connected) |
+| Customer | `/customer/onboarding` | Public live-brand catalogue (ordering connects when customer accounts launch) |
+| Vendor PWA | `/vendor/onboarding` | Public 4-step registration: account, shop, GPS and brand selection |
 | | `/vendor/home` | Live vendor home in live mode; demo fixtures in demo mode |
 | | `/vendor/orders` | Searchable Active / Completed / Drafts orders (live reads) |
 | | `/vendor/new-order` | 4-step order flow with live order creation; WhatsApp share |
@@ -35,7 +56,9 @@ npm run dev                  # http://localhost:3000
 | | `/vendor/inventory` | Live stock table, filters, low-stock alerts |
 | | `/vendor/profile` | Live shop profile; settings and install |
 | | `/vendor/install` | Device-specific install guide (Android, iOS, desktop) |
-| Distributor PWA | `/distributor/routes` | Map/list route + delivery checklist |
+| Distributor PWA | `/distributor/onboarding` | Public 4-step registration: account, company and fleet |
+| | `/distributor/pending` | Post-registration pending-approval screen |
+| | `/distributor/routes` | Map/list route + delivery checklist |
 | | `/distributor/orders` | Assigned deliveries with status filters |
 | | `/distributor/inventory` | Truck / depot stock + transfers |
 | | `/distributor/profile` | Driver performance, earnings, vehicle, install |
