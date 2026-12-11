@@ -7,7 +7,7 @@
 > **How to read this document.** Sections marked **Implemented** describe
 > what exists in this repository today. Items marked **Target** describe
 > intended direction and are not built yet. The repository still uses the
-> working name ** LPGINTELLIGENCE** in code, package names and environment variables;
+> working name ** LPGINTEL** in code, package names and environment variables;
 > **LPG Intelligence** is the product name used in this document.
 
 ## 1. Executive proposition
@@ -215,7 +215,7 @@ The codebase is split into a Django backend, a Next.js frontend and
 Supabase configuration. Key entry points:
 
 ``` text
-LPGIntelligence/
+LPGINTEL/
 ├── backend/
 │   ├── manage.py
 │   ├── lpgdel/              # project settings and schema composition
@@ -922,14 +922,14 @@ reliability or integration needs justify the operational complexity.
 | `payments` | Payment recording and M-Pesa references | `payment`, `paymentsByOrder`, `recordPayment` |
 | `routing` | Vehicles, routes, stops and optimisation | `vehicle`, `vehicles`, `createVehicle`, `optimiseRoutes`, `updateRouteStatus`, `updateStopStatus` |
 | `notifications` | Ops notifications and digest output | `notifications`, `markNotificationRead` |
-| ` lpgintelligence` | Settings, URL routing, schema composition | N/A |
+| ` LPGINTEL` | Settings, URL routing, schema composition | N/A |
 
 ### API conventions
 
 -   A single endpoint: `POST /graphql/` (GraphiQL available when
     `GRAPHIQL` is enabled). There is no REST resource API and no Apollo
     Federation gateway in this repository.
--   Domain schemas are composed in `backend/ lpgintelligence/schema.py`. The demo
+-   Domain schemas are composed in `backend/ LPGINTEL/schema.py`. The demo
     schema is inserted only when `DEMO_MODE` is true.
 -   Queries and mutations are camelCase in GraphQL and snake_case in
     Python, following Graphene conventions.

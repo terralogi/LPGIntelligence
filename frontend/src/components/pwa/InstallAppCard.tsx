@@ -21,15 +21,15 @@ const APPS: Record<
   { name: string; shortName: string; description: string; icon: string }
 > = {
   vendor: {
-    name: 'LPGINTELLIGENCE Vendor',
+    name: 'LPGINTEL Vendor',
     shortName: 'Vendor app',
     description: 'Order stock, track deliveries and manage cylinders from your home screen.',
     icon: '/icons/vendor-192.png',
   },
   distributor: {
-    name: 'LPGINTELLIGENCE Distributor',
-    shortName: 'Distributor app',
-    description: 'Work assigned routes, record deliveries and reconcile truck stock offline.',
+    name: 'LPGINTEL Driver',
+    shortName: 'Driver app',
+    description: 'Move cylinders between the depot, vendors and filling plants.',
     icon: '/icons/distributor-192.png',
   },
 };
@@ -230,7 +230,7 @@ function DeviceInstructions({
       <Step
         icon={Monitor}
         title="Use Chrome or Edge on desktop"
-        hint="Click the install icon in the address bar, or ⋮ → Install LPGINTELLIGENCE."
+        hint="Click the install icon in the address bar, or ⋮ → Install LPGINTEL."
       />
       <Step
         icon={Smartphone}

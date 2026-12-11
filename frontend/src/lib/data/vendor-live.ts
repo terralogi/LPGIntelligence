@@ -34,6 +34,11 @@ export const VENDOR_LIVE_QUERY = gql`
       creditLimitKes
       outstandingBalanceKes
       isVerified
+      distributor {
+        id
+        businessName
+        registrationNumber
+      }
       inventory {
         id
         cylinderSize
@@ -120,6 +125,22 @@ export const VENDOR_LIVE_QUERY = gql`
   }
 `;
 
+export const SET_VENDOR_DEPOT_MUTATION = gql`
+  mutation SetVendorDepot($depotRegistrationNumber: String!) {
+    setVendorDepot(depotRegistrationNumber: $depotRegistrationNumber) {
+      ok
+      vendor {
+        id
+        distributor {
+          id
+          businessName
+          registrationNumber
+        }
+      }
+    }
+  }
+`;
+
 export const CREATE_ORDER_MUTATION = gql`
   mutation CreateVendorOrder(
     $vendorId: ID!
@@ -181,6 +202,11 @@ type GqlVendor = {
   creditLimitKes: string;
   outstandingBalanceKes: string;
   isVerified: boolean;
+  distributor: {
+    id: string;
+    businessName: string;
+    registrationNumber: string;
+  } | null;
   inventory: GqlInventoryRow[] | null;
 };
 
@@ -259,6 +285,11 @@ type LiveVendorProfile = {
   balanceKes: number;
   creditLimitKes: number;
   rating: number;
+  depot: {
+    id: string;
+    businessName: string;
+    registrationNumber: string;
+  } | null;
 };
 
 export type VendorLiveData = {
@@ -374,6 +405,13 @@ function mapVendor(
     balanceKes: Number(row.outstandingBalanceKes),
     creditLimitKes: Number(row.creditLimitKes),
     rating: 0,
+    depot: row.distributor
+      ? {
+          id: String(row.distributor.id),
+          businessName: row.distributor.businessName,
+          registrationNumber: row.distributor.registrationNumber,
+        }
+      : null,
   };
 }
 
@@ -554,6 +592,7 @@ export function mapVendorLiveData(data: VendorLiveQueryResult): VendorLiveData {
           balanceKes: 0,
           creditLimitKes: 0,
           rating: 0,
+          depot: null,
         },
     brands,
     brandById,

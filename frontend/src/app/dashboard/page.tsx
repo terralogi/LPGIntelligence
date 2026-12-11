@@ -1,6 +1,10 @@
 import { redirect } from 'next/navigation';
 import { DashboardEntry } from '@/components/dashboard/DashboardEntry';
-import { getSessionUser } from '@/lib/auth-server';
+import {
+  getSessionDriver,
+  getSessionUser,
+  getSessionVendor,
+} from '@/lib/auth-server';
 import { getUserWorkspaces } from '@/lib/workspaces';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +15,17 @@ export default async function DashboardEntryPage({
   searchParams?: { denied?: string };
 }) {
   const user = await getSessionUser();
+  if (user) {
+    const vendor = await getSessionVendor();
+    if (vendor) redirect('/vendor/home');
+
+    const driver = await getSessionDriver();
+    if (driver) {
+      if (!driver.distributor) redirect('/distributor/profile');
+      redirect(driver.isApproved ? '/distributor/routes' : '/distributor/pending');
+    }
+  }
+
   const workspaces = user ? getUserWorkspaces(user) : [];
 
   if (user && workspaces.length === 1) {

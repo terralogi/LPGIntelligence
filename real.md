@@ -1,8 +1,8 @@
-#  LPGINTELLIGENCE — Demo Data and Live System Implementation Prompt
+#  LPGINTEL — Demo Data and Live System Implementation Prompt
 
 ## Purpose
 
-Use this file as an implementation prompt for adding a complete demo-data experience while keeping it technically, visually, and operationally separate from the live  LPGINTELLIGENCE system.
+Use this file as an implementation prompt for adding a complete demo-data experience while keeping it technically, visually, and operationally separate from the live  LPGINTEL system.
 
 This prompt applies across:
 
@@ -27,7 +27,7 @@ Related product specifications:
 
 ## Copyable implementation prompt
 
-> Implement a clearly separated ** LPGINTELLIGENCE Demo Experience** and ** LPGINTELLIGENCE Live System** in the existing React application.
+> Implement a clearly separated ** LPGINTEL Demo Experience** and ** LPGINTEL Live System** in the existing React application.
 >
 > First inspect the repository, current routes, data structures, shared components, and project instructions. Preserve all existing user work, including manually edited customer screens. Reuse existing visual patterns and make the smallest coherent architectural change.
 >
@@ -113,7 +113,7 @@ Suggested shape:
 ```ts
 export type AppMode = "demo" | "live";
 
-export interface  LPGINTELLIGENCEDataProvider {
+export interface  LPGINTELDataProvider {
   customers: CustomerRepository;
   vendors: VendorRepository;
   orders: OrderRepository;
@@ -250,7 +250,7 @@ Demo persistence may use memory or a dedicated browser-storage namespace.
 
 If browser storage is used:
 
-- Prefix keys with a versioned demo namespace, for example ` lpgintelligence:demo:v1:`.
+- Prefix keys with a versioned demo namespace, for example ` LPGINTEL:demo:v1:`.
 - Never reuse live storage keys.
 - Never store secrets.
 - Handle schema upgrades by resetting or migrating only the demo namespace.
@@ -307,7 +307,7 @@ Never show a live success state before server acknowledgment.
 
 - Payment requests and verification occur through a secure backend integration.
 - Never expose provider secrets in frontend code.
-- Never request an M-Pesa PIN inside  LPGINTELLIGENCE.
+- Never request an M-Pesa PIN inside  LPGINTEL.
 - Treat callbacks/webhooks as untrusted until verified.
 - Use idempotent transaction processing.
 - Keep **requested**, **pending**, **verified paid**, **failed**, **cancelled**, and **timed out** distinct.
@@ -366,8 +366,8 @@ The app should expose a safe diagnostic view containing mode, release, and non-s
 Keep demo and live browser resources separate:
 
 ```text
- lpgintelligence-demo-v1-*
- lpgintelligence-live-v1-*
+ LPGINTEL-demo-v1-*
+ LPGINTEL-live-v1-*
 ```
 
 Requirements:
@@ -420,7 +420,7 @@ Do not use “live,” “verified,” “paid,” “official,” or “approve
 The landing page should distinguish:
 
 - **Explore demo** — opens sample product experiences.
-- **Sign in to  LPGINTELLIGENCE** — opens authenticated live entry.
+- **Sign in to  LPGINTEL** — opens authenticated live entry.
 - **Talk to our team** — sends a real enquiry only when a secure form backend exists.
 
 Each demo link must arrive in a visibly labeled demo workspace. Do not route a visitor from a public preview directly into an unprotected live workspace.

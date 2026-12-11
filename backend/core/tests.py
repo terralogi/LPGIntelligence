@@ -82,7 +82,7 @@ class TestDemoAccounts:
 class TestPasswordLogin:
     def test_login_with_username_and_password(self, execute_query, user):
         UserMembership.objects.create(
-            user=user, role="admin", organization="LPGINTELLIGENCE"
+            user=user, role="admin", organization="LPGINTEL"
         )
         result = execute_query(
             """
@@ -165,7 +165,7 @@ class TestRealtimeToken:
         user.is_staff = True
         user.save(update_fields=["is_staff"])
         UserMembership.objects.create(
-            user=user, role="admin", organization="LPGINTELLIGENCE"
+            user=user, role="admin", organization="LPGINTEL"
         )
         vendor = Vendor.objects.create(
             user=user, business_name="Test Shop", phone_number="+254712345678"
@@ -223,3 +223,38 @@ class TestSeedCatalogue:
         assert BrandPrice.objects.count() == 24
         assert Brand.objects.filter(is_active=True).count() == 6
         assert BrandPrice.objects.filter(refill_price_kes__gt=0).count() == 24
+
+
+@pytest.mark.django_db
+class TestGraphQLAuthPerformance:
+    def test_multi_root_query_authenticates_once(self):
+        import json
+
+        from django.db import connection
+        from django.test import Client
+        from django.test.utils import CaptureQueriesContext
+        from graphql_jwt.shortcuts import get_token
+
+        user = get_user_model().objects.create_user(
+            username="perf-auth", password="testpass123"
+        )
+        token = get_token(user)
+        client = Client()
+
+        with CaptureQueriesContext(connection) as queries:
+            response = client.post(
+                "/graphql/",
+                data=json.dumps(
+                    {"query": "{ me { id } myVendor { id } allBrands { id } }"}
+                ),
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"JWT {token}",
+            )
+
+        assert response.status_code == 200
+        assert response.json().get("errors") is None
+        auth_queries = [
+            query for query in queries.captured_queries
+            if "auth_user" in query["sql"]
+        ]
+        assert len(auth_queries) == 1

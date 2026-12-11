@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useMutation } from '@apollo/client';
 import {
   BadgeCheck,
   Bell,
+  Building2,
   ChevronRight,
   Globe,
   HelpCircle,
+  Loader2,
   LogOut,
   MessageCircle,
   Phone,
@@ -18,6 +21,10 @@ import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { InstallAppCard } from '@/components/pwa/InstallAppCard';
 import { formatPhone } from '@/lib/format';
 import { usePortalData } from '@/lib/data/DataProvider';
+import {
+  SET_VENDOR_DEPOT_MUTATION,
+  VENDOR_LIVE_QUERY,
+} from '@/lib/data/vendor-live';
 import { useAppMode } from '@/components/mode/AppModeProvider';
 import { cn } from '@/lib/cn';
 
@@ -77,6 +84,8 @@ export default function VendorProfilePage() {
             ))}
           </div>
         </section>
+
+        <VendorDepotCard depot={vendor.depot} editable={mode === 'live'} />
 
         <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-card">
           <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-bold text-slate-900">Settings</h2>
@@ -173,10 +182,108 @@ export default function VendorProfilePage() {
         </Link>
 
         <p className="pb-2 text-center text-[11px] text-slate-400">
-          LPGINTELLIGENCE Vendor · v1.0.0
+          LPGINTEL Vendor · v1.0.0
         </p>
       </div>
     </div>
+  );
+}
+
+function VendorDepotCard({
+  depot,
+  editable,
+}: {
+  depot: {
+    id: string;
+    businessName: string;
+    registrationNumber: string;
+  } | null;
+  editable: boolean;
+}) {
+  const [number, setNumber] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [setDepot, { loading }] = useMutation(SET_VENDOR_DEPOT_MUTATION, {
+    refetchQueries: [{ query: VENDOR_LIVE_QUERY }],
+    awaitRefetchQueries: true,
+  });
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setNotice(null);
+
+    const registrationNumber = number.trim();
+    if (!registrationNumber) {
+      return setError('Enter your depot registration number.');
+    }
+
+    try {
+      await setDepot({ variables: { depotRegistrationNumber: registrationNumber } });
+      setNumber('');
+      setNotice('Depot linked to your shop.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not link depot.');
+    }
+  }
+
+  return (
+    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-card">
+      <div className="flex items-center gap-2">
+        <Building2 className="h-4 w-4 text-primary-600" aria-hidden />
+        <h2 className="text-sm font-bold text-slate-900">Supply depot</h2>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+        {depot
+          ? `${depot.businessName} · ${depot.registrationNumber}`
+          : 'No depot linked yet. Enter the registration number for the depot that supplies your shop.'}
+      </p>
+
+      {error ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-inset ring-rose-200"
+        >
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p
+          role="status"
+          className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-inset ring-emerald-200"
+        >
+          {notice}
+        </p>
+      ) : null}
+
+      {editable ? (
+        <form onSubmit={submit} className="mt-3">
+          <label
+            htmlFor="vendorDepotRegistrationNumber"
+            className="block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Depot registration number
+          </label>
+          <input
+            id="vendorDepotRegistrationNumber"
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+            placeholder="DREG-000001"
+            className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary-500"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : null}
+            {loading ? 'Saving…' : depot ? 'Change depot' : 'Link depot'}
+          </button>
+        </form>
+      ) : null}
+    </section>
   );
 }
 

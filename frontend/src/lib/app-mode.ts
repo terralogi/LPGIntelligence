@@ -1,8 +1,8 @@
 export type AppMode = 'demo' | 'live';
 
 export const MODE_COOKIE = 'lpgintel.mode';
-export const DEMO_STORAGE_PREFIX = 'lpgintelligence:demo:v1:';
-export const LIVE_STORAGE_PREFIX = 'lpgintelligence:live:v1:';
+export const DEMO_STORAGE_PREFIX = 'LPGINTEL:demo:v1:';
+export const LIVE_STORAGE_PREFIX = 'LPGINTEL:live:v1:';
 
 export function parseAppMode(value: string | undefined | null): AppMode | null {
   return value === 'demo' || value === 'live' ? value : null;

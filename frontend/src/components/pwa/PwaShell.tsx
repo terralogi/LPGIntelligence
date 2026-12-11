@@ -22,10 +22,10 @@ const APPS: Record<
   InstallableApp,
   { name: string; subtitle: string; home: string }
 > = {
-  vendor: { name: 'LPGINTELLIGENCE Vendor', subtitle: 'Gas shop workspace', home: '/vendor/home' },
+  vendor: { name: 'LPGINTEL Vendor', subtitle: 'Gas shop workspace', home: '/vendor/home' },
   distributor: {
-    name: 'LPGINTELLIGENCE Distributor',
-    subtitle: 'Driver workspace',
+    name: 'LPGINTEL Driver',
+    subtitle: 'Depot driver workspace',
     home: '/distributor/routes',
   },
 };
@@ -47,7 +47,11 @@ export function PwaShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const onboarding = pathname.startsWith(`/${role}/onboarding`);
+  const standalone =
+    pathname.startsWith(`/${role}/onboarding`) ||
+    pathname.startsWith(`/${role}/signin`) ||
+    pathname.startsWith(`/${role}/signup`) ||
+    pathname.startsWith(`/${role}/pending`);
   const app = APPS[role];
   const scope: '/vendor/' | '/distributor/' = role === 'vendor' ? '/vendor/' : '/distributor/';
   const { canPrompt, installed, promptInstall } = usePwaInstall(role);
@@ -77,7 +81,7 @@ export function PwaShell({
     void install().finally(removeInstallParam);
   }, [canPrompt, installed]);
 
-  if (onboarding) {
+  if (standalone) {
     return (
       <div className="mx-auto min-h-screen w-full max-w-md bg-background">
         <ServiceWorkerRegister scope={scope} />

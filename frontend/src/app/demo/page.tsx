@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Demo experience',
-  description: 'Explore fictional LPGINTELLIGENCE demo accounts and sample workspaces.',
+  description: 'Explore fictional LPGINTEL demo accounts and sample workspaces.',
 };
 
 const DEMO_FLOWS = [
@@ -51,7 +51,7 @@ export default async function DemoPage() {
           </span>
           <div className="leading-tight">
             <p className="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900">
-              LPGINTELLIGENCE
+              LPGINTEL
               <span className="rounded-full bg-amber-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                 Demo
               </span>

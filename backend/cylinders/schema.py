@@ -663,6 +663,33 @@ class RecordInventoryTransfer(graphene.Mutation):
                 f"Transfer type '{transfer_type}' does not accept to_id."
             )
 
+        # Drivers may only move stock for their own depot.
+        if not user.is_staff:
+            driver = getattr(user, "driver_profile", None)
+            owner = getattr(user, "distributor_profile", None)
+            distributor_id = (
+                driver.distributor_id
+                if driver is not None
+                else owner.pk if owner is not None else None
+            )
+            if distributor_id is not None:
+                if (
+                    from_field == "from_distributor"
+                    and from_id is not None
+                    and str(from_id) != str(distributor_id)
+                ):
+                    raise PermissionError(
+                        "You can only move stock for your own depot."
+                    )
+                if (
+                    to_field == "to_distributor"
+                    and to_id is not None
+                    and str(to_id) != str(distributor_id)
+                ):
+                    raise PermissionError(
+                        "You can only move stock for your own depot."
+                    )
+
         # Build transfer header
         transfer_kwargs = {
             "transfer_type": transfer_type,

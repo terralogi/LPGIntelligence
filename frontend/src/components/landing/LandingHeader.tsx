@@ -26,13 +26,13 @@ export function LandingHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-300 bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-[68px] max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="LPGINTELLIGENCE home">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="LPGINTEL home">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-600 text-white shadow-card">
             <Flame className="h-5 w-5" aria-hidden />
           </span>
           <span className="leading-tight">
             <span className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-slate-900">
-              LPGINTELLIGENCE
+              LPGINTEL
               <ModeBadge />
             </span>
             <span className="block text-[11px] text-slate-500">LPG coordination · Kenya</span>

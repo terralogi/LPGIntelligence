@@ -106,12 +106,13 @@ _SUPABASE_DB_URL = config("DATABASE_URL", default="")
 if _SUPABASE_DB_URL:
     # SSL is negotiated from the URL itself (?sslmode=require on Supabase
     # hosted/pooled URLs). Local `supabase start` URLs have no sslmode → plain.
-    DATABASES = {
-        "default": dj_database_url.parse(
-            _SUPABASE_DB_URL,
-            conn_max_age=600,
-        )
-    }
+    _db = dj_database_url.parse(_SUPABASE_DB_URL, conn_max_age=60)
+    # Recycle stale pooled connections and fail fast on network problems
+    # instead of holding a gunicorn worker until it is SIGKILLed.
+    _db["CONN_HEALTH_CHECKS"] = True
+    _db.setdefault("OPTIONS", {})
+    _db["OPTIONS"].setdefault("connect_timeout", 10)
+    DATABASES = {"default": _db}
 else:
     DATABASES = {
         "default": {
@@ -242,7 +243,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 GRAPHENE = {
     "SCHEMA": "lpgdel.schema.schema",
     "MIDDLEWARE": [
-        "graphql_jwt.middleware.JSONWebTokenMiddleware",
+        "core.graphql_auth.CachedJSONWebTokenMiddleware",
     ],
 }
 

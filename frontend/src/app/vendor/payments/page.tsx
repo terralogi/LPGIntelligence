@@ -69,7 +69,7 @@ export default function VendorPaymentsPage() {
             </div>
             <div className="flex justify-between">
               <dt className="text-slate-500">Merchant</dt>
-              <dd className="font-medium text-slate-800">LPGINTELLIGENCE Nairobi Depot</dd>
+              <dd className="font-medium text-slate-800">LPGINTEL Nairobi Depot</dd>
             </div>
           </dl>
 

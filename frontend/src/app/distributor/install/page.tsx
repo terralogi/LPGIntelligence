@@ -25,7 +25,7 @@ export default function DistributorInstallPage() {
     <div>
       <MobileHeader
         title="Install app"
-        subtitle="LPGINTELLIGENCE Distributor"
+        subtitle="LPGINTEL Distributor"
         backHref="/distributor/profile"
       />
 

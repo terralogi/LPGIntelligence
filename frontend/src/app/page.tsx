@@ -23,9 +23,9 @@ import { AppInstallAction } from '@/components/pwa/AppInstallAction';
 import type { InstallableApp } from '@/lib/pwa-apps';
 
 export const metadata: Metadata = {
-  title: 'LPGINTELLIGENCE | LPG Distribution Coordination in Kenya',
+  title: 'LPGINTEL | LPG Distribution Coordination in Kenya',
   description:
-    "Explore LPGINTELLIGENCE's customer, vendor, delivery and management workflows for coordinating LPG orders, stock and deliveries in Kenya.",
+    "Explore LPGINTEL's customer, vendor, delivery and management workflows for coordinating LPG orders, stock and deliveries in Kenya.",
 };
 
 const VALUES = [
@@ -87,9 +87,9 @@ const AUDIENCES = [
   {
     icon: Truck,
     title: 'Drivers',
-    body: 'Work through assigned stops and record delivery handoffs.',
-    action: 'Open distributor app',
-    href: '/distributor/onboarding',
+    body: 'Move cylinders between the depot, vendors and filling plants.',
+    action: 'Open driver app',
+    href: '/distributor',
   },
   {
     icon: Building2,
@@ -156,12 +156,12 @@ const PLATFORMS: Array<{
   {
     icon: Truck,
     audience: 'For drivers',
-    title: 'Distributor app',
-    capabilities: ['Assigned routes', 'Delivery checklist', 'Truck stock'],
+    title: 'Driver app',
+    capabilities: ['Depot → vendor deliveries', 'Vendor → depot empties', 'Depot ↔ plant runs'],
     modules: 'DistributorOS',
     status: 'Available',
-    href: '/distributor/onboarding',
-    cta: 'Open distributor app',
+    href: '/distributor',
+    cta: 'Open driver app',
     app: 'distributor',
   },
   {
@@ -201,12 +201,12 @@ const PRIORITIES = [
 
 const FAQS = [
   {
-    q: 'Who is LPGINTELLIGENCE for?',
+    q: 'Who is LPGINTEL for?',
     a: 'Customers, gas shops, delivery teams and authorized operational users across the LPG distribution workflow. Availability depends on the release and participating operators.',
   },
   {
-    q: 'Is LPGINTELLIGENCE a gas supplier?',
-    a: 'LPGINTELLIGENCE is presented here as a coordination platform. Supplier relationships and fulfilment responsibility are set by the actual commercial terms.',
+    q: 'Is LPGINTEL a gas supplier?',
+    a: 'LPGINTEL is presented here as a coordination platform. Supplier relationships and fulfilment responsibility are set by the actual commercial terms.',
   },
   {
     q: 'Can I use it on my phone?',
@@ -221,7 +221,7 @@ const FAQS = [
     a: 'M-Pesa payment journeys are being rolled out with participating operators. No payment is initiated from the public site.',
   },
   {
-    q: 'Is LPGINTELLIGENCE approved by EPRA?',
+    q: 'Is LPGINTEL approved by EPRA?',
     a: 'No approval or endorsement is implied. EPRA workspaces are for approved regulatory users and do not represent official access or certification.',
   },
   {
@@ -555,7 +555,7 @@ export default function LandingPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Get started</p>
               <h2 id="contact-title" className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Start using LPGINTELLIGENCE.
+                Start using LPGINTEL.
               </h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
                 Create a vendor workspace in minutes, or sign in to an existing account.
@@ -641,7 +641,7 @@ export default function LandingPage() {
         <section aria-labelledby="closing-title" className="bg-primary-700">
           <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 sm:py-16">
             <h2 id="closing-title" className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Start using LPGINTELLIGENCE today.
+              Start using LPGINTEL today.
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-primary-100 sm:text-base">
               Create a vendor workspace, or sign in to an existing account.
@@ -674,7 +674,7 @@ export default function LandingPage() {
                   <Flame className="h-4 w-4" aria-hidden />
                 </span>
                 <span className="text-sm font-extrabold tracking-tight text-slate-900">
-                  LPGINTELLIGENCE
+                  LPGINTEL
                 </span>
               </div>
               <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-500">
@@ -711,7 +711,7 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-500">
-            © 2026 LPGINTELLIGENCE. All rights reserved.
+            © 2026 LPGINTEL. All rights reserved.
           </div>
         </div>
       </footer>

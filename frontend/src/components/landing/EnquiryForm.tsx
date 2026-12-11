@@ -101,7 +101,7 @@ export function EnquiryForm() {
             <p className="text-sm font-bold text-emerald-900">Saved on this device</p>
             <p className="mt-1 text-xs leading-relaxed text-emerald-800">
               Your enquiry draft is stored in this browser. It has not been sent to
-              LPGINTELLIGENCE — an enquiry endpoint is not connected in this preview.
+              LPGINTEL — an enquiry endpoint is not connected in this preview.
             </p>
             <button
               type="button"

@@ -73,7 +73,7 @@ export function DashboardShell({
           <Flame className="h-5 w-5" aria-hidden />
         </span>
         <span className="leading-tight">
-          <span className="block text-sm font-bold text-slate-900">LPGINTELLIGENCE</span>
+          <span className="block text-sm font-bold text-slate-900">LPGINTEL</span>
           <span className="block text-[11px] text-slate-500">Kenya operations</span>
         </span>
       </Link>
@@ -334,7 +334,7 @@ function AccessDenied({
             <Flame className="h-5 w-5" aria-hidden />
           </span>
           <span className="leading-tight">
-            <span className="block text-sm font-bold text-slate-900">LPGINTELLIGENCE</span>
+            <span className="block text-sm font-bold text-slate-900">LPGINTEL</span>
             <span className="block text-[11px] text-slate-500">Kenya operations</span>
           </span>
         </div>

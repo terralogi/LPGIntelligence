@@ -74,7 +74,7 @@ export function DashboardEntry({
             <Flame className="h-5 w-5" aria-hidden />
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-bold tracking-tight text-slate-900">LPGINTELLIGENCE</p>
+            <p className="text-sm font-bold tracking-tight text-slate-900">LPGINTEL</p>
             <p className="text-[11px] text-slate-500">Web portal · Kenya</p>
           </div>
           <Link href="/platforms" className="ml-auto text-xs font-medium text-slate-500 hover:text-slate-800">
@@ -250,7 +250,7 @@ export function DashboardEntry({
               </ul>
 
               <p className="mt-8 text-xs text-primary-200">
-                LPGINTELLIGENCE · LPG distribution coordination for Kenya
+                LPGINTEL · LPG distribution coordination for Kenya
               </p>
             </div>
 

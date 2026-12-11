@@ -53,7 +53,7 @@ export function AppModeProvider({
         .then((keys) =>
           Promise.all(
             keys
-              .filter((key) => key.startsWith('lpgintelligence-demo-'))
+              .filter((key) => key.startsWith('LPGINTEL-demo-'))
               .map((key) => caches.delete(key)),
           ),
         )
@@ -78,7 +78,7 @@ export function AppModeProvider({
         .then((keys) =>
           Promise.all(
             keys
-              .filter((key) => key.startsWith('lpgintelligence-demo-'))
+              .filter((key) => key.startsWith('LPGINTEL-demo-'))
               .map((key) => caches.delete(key)),
           ),
         )

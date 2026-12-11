@@ -35,6 +35,30 @@ const ME_QUERY = `
   }
 `;
 
+const MY_VENDOR_QUERY = `
+  query SessionVendor {
+    myVendor { id isVerified }
+  }
+`;
+
+const MY_DISTRIBUTOR_QUERY = `
+  query SessionDistributor {
+    myDistributor { id isApproved }
+  }
+`;
+
+const MY_DRIVER_QUERY = `
+  query SessionDriver {
+    myDriver {
+      id
+      fullName
+      isApproved
+      distributor { id businessName registrationNumber }
+      vehicle { id plateNumber }
+    }
+  }
+`;
+
 const DEMO_ACCOUNTS_QUERY = `
   query DemoAccounts {
     demoAccounts {
@@ -166,6 +190,68 @@ export async function getSessionUser(): Promise<AuthUser | null> {
   try {
     const data = await graphqlFetch<{ me: RawUser | null }>(ME_QUERY, undefined, token);
     return data.me ? mapAuthUser(data.me) : null;
+  } catch {
+    return null;
+  }
+}
+
+export type SessionVendor = { id: string; isVerified: boolean };
+export type SessionDistributor = { id: string; isApproved: boolean };
+export type SessionDriver = {
+  id: string;
+  fullName: string;
+  isApproved: boolean;
+  distributor: {
+    id: string;
+    businessName: string;
+    registrationNumber: string;
+  } | null;
+  vehicle: { id: string; plateNumber: string } | null;
+};
+
+export async function getSessionVendor(): Promise<SessionVendor | null> {
+  const token = cookies().get(TOKEN_COOKIE)?.value;
+  if (!token) return null;
+
+  try {
+    const data = await graphqlFetch<{ myVendor: SessionVendor | null }>(
+      MY_VENDOR_QUERY,
+      undefined,
+      token,
+    );
+    return data.myVendor;
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionDistributor(): Promise<SessionDistributor | null> {
+  const token = cookies().get(TOKEN_COOKIE)?.value;
+  if (!token) return null;
+
+  try {
+    const data = await graphqlFetch<{ myDistributor: SessionDistributor | null }>(
+      MY_DISTRIBUTOR_QUERY,
+      undefined,
+      token,
+    );
+    return data.myDistributor;
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionDriver(): Promise<SessionDriver | null> {
+  const token = cookies().get(TOKEN_COOKIE)?.value;
+  if (!token) return null;
+
+  try {
+    const data = await graphqlFetch<{ myDriver: SessionDriver | null }>(
+      MY_DRIVER_QUERY,
+      undefined,
+      token,
+    );
+    return data.myDriver;
   } catch {
     return null;
   }

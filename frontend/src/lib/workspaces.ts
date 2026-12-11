@@ -102,7 +102,7 @@ export const WORKSPACES: Record<Role, Workspace> = {
     id: 'admin',
     title: 'Administrator',
     shortTitle: 'Admin',
-    organization: 'LPGINTELLIGENCE',
+    organization: 'LPGINTEL',
     scope: 'Platform admin',
     landing: '/dashboard/admin',
     description: 'Access, approvals, integrations and auditable support operations.',

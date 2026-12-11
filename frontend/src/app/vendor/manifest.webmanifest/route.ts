@@ -5,7 +5,7 @@ export function GET(request: Request) {
   const appId = new URL('/vendor/', origin).href;
   const manifest = {
     id: appId,
-    name: 'LPGINTELLIGENCE Vendor',
+    name: 'LPGINTEL Vendor',
     short_name: 'LPG Vendor',
     description:
       'Order LPG stock, track deliveries and manage cylinders for your gas shop.',
