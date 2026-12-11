@@ -21,15 +21,26 @@ export function DashboardEntry({
   user,
   workspaces,
   denied,
+  workspace,
+  nextPath,
 }: {
   user: AuthUser | null;
   workspaces: Workspace[];
   denied: boolean;
+  workspace?: Workspace;
+  nextPath?: string;
 }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<BusyKey>(null);
   const [error, setError] = useState<string | null>(null);
+  const destination = nextPath ?? '/dashboard';
+  const signInHeading = workspace
+    ? `Sign in to your ${workspace.shortTitle.toLowerCase()} workspace`
+    : 'Sign in to your workspace';
+  const signInDescription = workspace
+    ? `Continue with your approved Google account or platform credentials for ${workspace.organization}.`
+    : 'Continue with your approved Google account or your platform credentials.';
 
   async function signIn(path: string, payload: Record<string, unknown>, key: BusyKey) {
     setBusy(key);
@@ -44,7 +55,7 @@ export function DashboardEntry({
       if (!response.ok) {
         throw new Error(data.error ?? 'Sign-in failed.');
       }
-      window.location.assign('/dashboard');
+      window.location.assign(destination);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed.');
       setBusy(null);
@@ -245,7 +256,7 @@ export function DashboardEntry({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-                  <span>Brands, depots, plants, regulators and admins in one platform.</span>
+                  <span>Brands, depots and plants in one coordinated platform.</span>
                 </li>
               </ul>
 
@@ -258,13 +269,13 @@ export function DashboardEntry({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-700">
-                    Welcome back
+                    {workspace ? workspace.scope : 'Welcome back'}
                   </p>
                   <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-                    Sign in to your workspace
+                    {signInHeading}
                   </h1>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-                    Continue with your approved Google account or your platform credentials.
+                    {signInDescription}
                   </p>
                 </div>
                 <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-inset ring-emerald-200 sm:inline-flex">

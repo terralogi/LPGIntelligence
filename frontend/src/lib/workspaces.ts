@@ -29,6 +29,10 @@ export const WORKSPACE_ROLES: Role[] = [
   'admin',
 ];
 
+// Internal-only workspaces stay reachable by direct URL for authorised users,
+// but are not advertised in the shared web dashboard chooser or switcher.
+export const INTERNAL_WORKSPACE_ROLES: Role[] = ['epra-regulator', 'admin'];
+
 export const WORKSPACES: Record<Role, Workspace> = {
   'brand-manager': {
     id: 'brand-manager',
@@ -129,6 +133,12 @@ export function getUserWorkspaces(user: {
       ? { ...workspace, organization: membership.organization }
       : workspace;
   });
+}
+
+export function getVisibleWorkspaces(workspaces: Workspace[]): Workspace[] {
+  return workspaces.filter(
+    (workspace) => !INTERNAL_WORKSPACE_ROLES.includes(workspace.id),
+  );
 }
 
 export function roleFromPathname(pathname: string): Role | null {

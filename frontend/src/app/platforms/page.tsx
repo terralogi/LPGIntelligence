@@ -47,7 +47,7 @@ const PLATFORMS: Array<{
     cta: 'Open customer app',
   },
   {
-    href: '/vendor/onboarding',
+    href: '/vendor',
     eyebrow: 'Available',
     title: 'Vendor PWA',
     description:
@@ -79,12 +79,12 @@ const PLATFORMS: Array<{
     eyebrow: 'Invite only',
     title: 'Web Dashboard',
     description:
-      'Authenticated command centre for brands, distributors, plants, EPRA and platform admins.',
+      'Authenticated command centre for brands, distributors and filling plants.',
     icon: LayoutDashboard,
     iconTone: 'bg-slate-800 text-white',
     ring: 'ring-slate-200',
-    features: ['5 role dashboards', 'Fleet & cylinder map views', 'Compliance reporting', 'Data-dense tables'],
-    modules: 'CylinderControl · ComplianceDesk · Filling Plant App · Super Admin',
+    features: ['3 role dashboards', 'Fleet & cylinder map views', 'Compliance reporting', 'Data-dense tables'],
+    modules: 'CylinderControl · ComplianceDesk · Filling Plant App',
     cta: 'Sign in to dashboard',
   },
 ];
@@ -93,7 +93,7 @@ const STATS = [
   { label: 'Brands', value: '6', icon: Flame },
   { label: 'Counties', value: '47', icon: MapPin },
   { label: 'EPRA ready', value: '100%', icon: ShieldCheck },
-  { label: 'Metrics views', value: '5 roles', icon: BarChart3 },
+  { label: 'Metrics views', value: '3 roles', icon: BarChart3 },
 ];
 
 export default function PlatformSelectorPage() {

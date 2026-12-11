@@ -10,7 +10,7 @@ export function middleware(request: NextRequest) {
     const token = request.cookies.get(TOKEN_COOKIE)?.value;
     if (!token) {
       const url = request.nextUrl.clone();
-      url.pathname = '/dashboard';
+      url.pathname = `/dashboard/signin/${role}`;
       url.search = '';
       return NextResponse.redirect(url);
     }

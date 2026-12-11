@@ -82,7 +82,7 @@ const AUDIENCES = [
     title: 'Vendors',
     body: 'Prepare stock orders, follow deliveries and review cylinder records.',
     action: 'Get started',
-    href: '/vendor/onboarding',
+    href: '/vendor',
   },
   {
     icon: Truck,
@@ -96,21 +96,21 @@ const AUDIENCES = [
     title: 'Depot teams',
     body: 'Coordinate orders, truck loads, stock and reconciliation.',
     action: 'Sign in',
-    href: '/dashboard',
+    href: '/dashboard/signin/distributor-manager',
   },
   {
     icon: BarChart3,
     title: 'Brand teams',
     body: 'Review distribution performance and traceability records.',
     action: 'Sign in',
-    href: '/dashboard',
+    href: '/dashboard/signin/brand-manager',
   },
   {
     icon: Factory,
     title: 'Plant teams',
     body: 'Connect intake, inspection records, queues and dispatch documentation.',
     action: 'Sign in',
-    href: '/dashboard',
+    href: '/dashboard/signin/plant-operator',
   },
   {
     icon: ShieldCheck,
@@ -149,7 +149,7 @@ const PLATFORMS: Array<{
     capabilities: ['Live stock & ordering', 'Track cylinders', 'M-Pesa-ready payments'],
     modules: 'RetailConnect',
     status: 'Available',
-    href: '/vendor/onboarding',
+    href: '/vendor',
     cta: 'Get started',
     app: 'vendor',
   },
@@ -168,8 +168,8 @@ const PLATFORMS: Array<{
     icon: Building2,
     audience: 'For operations teams',
     title: 'Management portal',
-    capabilities: ['Brand, depot, plant, EPRA and admin workspaces', 'Stock and dispatch', 'Compliance workspace'],
-    modules: 'CylinderControl · ComplianceDesk · Filling Plant App · Super Admin',
+    capabilities: ['Brand, depot and plant workspaces', 'Stock and dispatch', 'Compliance workspace'],
+    modules: 'CylinderControl · ComplianceDesk · Filling Plant App',
     status: 'Invite only',
     href: '/dashboard',
     cta: 'Sign in',
@@ -265,7 +265,7 @@ export default function LandingPage() {
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <Link
-                  href="/vendor/onboarding"
+                  href="/platforms"
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-primary-600 px-5 text-sm font-semibold text-white hover:bg-primary-700"
                 >
                   Get started
@@ -558,33 +558,33 @@ export default function LandingPage() {
                 Start using LPGINTEL.
               </h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
-                Create a vendor workspace in minutes, or sign in to an existing account.
-                Additional roles are available to approved users.
+                Choose the app that fits your role, or sign in to an existing account.
+                Management workspaces are available to approved users.
               </p>
               <ul className="mt-5 space-y-2 text-sm text-slate-600">
                 <li className="flex items-center gap-2">
+                  <Smartphone className="h-4 w-4 text-primary-600" aria-hidden />
+                  Customers order LPG and follow delivery
+                </li>
+                <li className="flex items-center gap-2">
                   <Store className="h-4 w-4 text-primary-600" aria-hidden />
-                  Set up your shop and brands
+                  Vendors manage stock, orders and cylinder records
                 </li>
                 <li className="flex items-center gap-2">
-                  <Package className="h-4 w-4 text-primary-600" aria-hidden />
-                  Order stock and follow deliveries
-                </li>
-                <li className="flex items-center gap-2">
-                  <Wallet className="h-4 w-4 text-primary-600" aria-hidden />
-                  Keep balances and records in one place
+                  <Building2 className="h-4 w-4 text-primary-600" aria-hidden />
+                  Depot, brand and plant teams coordinate operations
                 </li>
               </ul>
             </div>
             <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-card">
               <h3 className="text-base font-bold text-slate-900">Ready when you are</h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                Start with the vendor app. If you already have an account, sign in to your
+                Pick the app for your team. If you already have an account, sign in to your
                 workspace.
               </p>
               <div className="mt-4 space-y-2">
                 <Link
-                  href="/vendor/onboarding"
+                  href="/platforms"
                   className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
                 >
                   Get started
@@ -644,11 +644,11 @@ export default function LandingPage() {
               Start using LPGINTEL today.
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-primary-100 sm:text-base">
-              Create a vendor workspace, or sign in to an existing account.
+              Choose the app that fits your role, or sign in to an existing account.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               <Link
-                href="/vendor/onboarding"
+                href="/platforms"
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-accent-500 px-5 text-sm font-bold text-slate-900 hover:bg-accent-400"
               >
                 Get started
@@ -694,7 +694,7 @@ export default function LandingPage() {
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Business</h3>
               <ul className="mt-2 space-y-1.5 text-sm">
-                <li><Link href="/vendor/onboarding" className="text-slate-600 hover:text-slate-900">Vendors</Link></li>
+                <li><Link href="/vendor" className="text-slate-600 hover:text-slate-900">Vendors</Link></li>
                 <li><a href="#platforms" className="text-slate-600 hover:text-slate-900">Distribution teams</a></li>
                 <li><a href="mailto:brands@lpgdel.com" className="text-slate-600 hover:text-slate-900">Brand and plant teams</a></li>
                 <li><a href="mailto:support@lpgdel.com" className="text-slate-600 hover:text-slate-900">Authorized access enquiries</a></li>

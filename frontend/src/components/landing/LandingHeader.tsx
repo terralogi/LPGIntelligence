@@ -53,7 +53,7 @@ export function LandingHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           <Link
-            href="/vendor/onboarding"
+            href="/platforms"
             className="hidden min-h-[44px] items-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 sm:inline-flex"
           >
             Get started
@@ -93,7 +93,7 @@ export function LandingHeader() {
           </nav>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Link
-              href="/vendor/onboarding"
+              href="/platforms"
               onClick={() => setOpen(false)}
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"
             >

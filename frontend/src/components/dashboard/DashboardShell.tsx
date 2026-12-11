@@ -19,6 +19,7 @@ import type { AuthUser } from '@/lib/auth';
 import { ModeBadge } from '@/components/mode/ModeBadge';
 import { useAppMode } from '@/components/mode/AppModeProvider';
 import {
+  getVisibleWorkspaces,
   roleFromPathname,
   type Workspace,
 } from '@/lib/workspaces';
@@ -39,6 +40,13 @@ export function DashboardShell({
 
   const activeRole = roleFromPathname(pathname);
   const activeWorkspace = workspaces.find((item) => item.id === activeRole) ?? null;
+  const visibleWorkspaces = getVisibleWorkspaces(workspaces);
+  const activeWorkspaceIsVisible =
+    activeWorkspace !== null &&
+    visibleWorkspaces.some((workspace) => workspace.id === activeWorkspace.id);
+  const canSwitchWorkspace =
+    visibleWorkspaces.length > 1 ||
+    (visibleWorkspaces.length > 0 && !activeWorkspaceIsVisible);
   const [activeNav, setActiveNav] = useState('Overview');
   const { isDemo } = useAppMode();
 
@@ -221,19 +229,21 @@ export function DashboardShell({
                   />
                 </label>
 
-                {workspaces.length > 1 ? (
+                {activeWorkspaceIsVisible && visibleWorkspaces.length > 1 ? (
                   <div className="hidden items-center gap-2 rounded-lg border border-slate-300 px-2.5 py-1.5 sm:flex">
                     <Building2 className="h-4 w-4 text-slate-400" aria-hidden />
                     <select
                       aria-label="Switch authorized workspace"
                       value={activeWorkspace.id}
                       onChange={(event) => {
-                        const target = workspaces.find((item) => item.id === event.target.value);
+                        const target = visibleWorkspaces.find(
+                          (item) => item.id === event.target.value,
+                        );
                         if (target) router.push(target.landing);
                       }}
                       className="bg-transparent text-xs font-medium text-slate-700 outline-none"
                     >
-                      {workspaces.map((workspace) => (
+                      {visibleWorkspaces.map((workspace) => (
                         <option key={workspace.id} value={workspace.id}>
                           {workspace.title} · {workspace.organization}
                         </option>
@@ -274,7 +284,7 @@ export function DashboardShell({
                       <p className="truncate text-[11px] text-slate-500">{user.email}</p>
                     </div>
                     <div className="my-1 border-t border-slate-100" />
-                    {workspaces.length > 1 ? (
+                    {canSwitchWorkspace ? (
                       <button
                         type="button"
                         onClick={() => router.push('/dashboard')}
@@ -326,6 +336,10 @@ function AccessDenied({
   workspaces: Workspace[];
   onSwitchUser: () => void;
 }) {
+  const visibleWorkspaces = getVisibleWorkspaces(workspaces);
+  const listedWorkspaces =
+    visibleWorkspaces.length > 0 ? visibleWorkspaces : workspaces;
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-slate-300 bg-white">
@@ -350,7 +364,7 @@ function AccessDenied({
             your authorized memberships.
           </p>
           <div className="mt-4 space-y-1.5">
-            {workspaces.map((workspace) => (
+            {listedWorkspaces.map((workspace) => (
               <Link
                 key={workspace.id}
                 href={workspace.landing}

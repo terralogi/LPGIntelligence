@@ -70,6 +70,7 @@ actor).
 | | `/distributor/profile` | Driver, licence, depot link/change, vehicle and install |
 | | `/distributor/install` | Device-specific install guide |
 | Web Dashboard | `/dashboard` | Live sign-in, demo account chooser and workspace entry |
+| | `/dashboard/signin/[role]` | Dedicated role sign-in for brand, depot and plant teams |
 | | `/dashboard/brand-manager` | KPIs, revenue, regions, sizes, tracking map |
 | | `/dashboard/distributor-manager` | Fleet map, kanban, vendors, payments |
 | | `/dashboard/plant-operator` | Capacity, production, refill queue, inspections |

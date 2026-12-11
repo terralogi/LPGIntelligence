@@ -87,11 +87,14 @@ for (const who of PERSONAS) {
       page.getByRole('heading', { name: 'Sign in to your workspace' }),
     ).toBeVisible();
 
-    // The httpOnly cookie is cleared, so a deep link falls back to sign-in.
+    // The httpOnly cookie is cleared, so a deep link falls back to the
+    // role-specific sign-in screen.
     await page.goto(firstWorkspace.landing);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(
+      new RegExp(`/dashboard/signin/${firstRole}$`),
+    );
     await expect(
-      page.getByRole('heading', { name: 'Sign in to your workspace' }),
+      page.getByRole('heading', { name: /Sign in to your .* workspace/ }),
     ).toBeVisible();
   });
 }
