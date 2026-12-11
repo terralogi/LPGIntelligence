@@ -22,4 +22,4 @@ EXPOSE 8000
 
 # collectstatic runs at container start (not build time) so required env vars
 # like SECRET_KEY are guaranteed to be present.
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn lpgdel.wsgi:application --bind 0.0.0.0:8000 --workers 3"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn lpgdel.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60 --graceful-timeout 30"]

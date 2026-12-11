@@ -17,7 +17,7 @@ import type { InstallableApp } from '@/lib/pwa-apps';
 
 export const metadata: Metadata = {
   title: 'Platforms',
-  description: 'Explore the LPGINTELLIGENCE customer, vendor, distributor and management platforms.',
+  description: 'Explore the LPGINTEL customer, vendor, distributor and management platforms.',
 };
 
 const PLATFORMS: Array<{
@@ -47,7 +47,7 @@ const PLATFORMS: Array<{
     cta: 'Open customer app',
   },
   {
-    href: '/vendor/onboarding',
+    href: '/vendor',
     eyebrow: 'Available',
     title: 'Vendor PWA',
     description:
@@ -61,17 +61,17 @@ const PLATFORMS: Array<{
     app: 'vendor',
   },
   {
-    href: '/distributor/onboarding',
+    href: '/distributor',
     eyebrow: 'Available',
-    title: 'Distributor PWA',
+    title: 'Driver app',
     description:
-      'Drivers run optimised routes, capture proof of delivery and keep truck stock accurate.',
+      'Depot drivers move cylinders between the depot, vendors and filling plants.',
     icon: Truck,
     iconTone: 'bg-accent-500 text-slate-900',
     ring: 'ring-accent-200',
-    features: ['Route map & checklist', 'Accept / reject orders', 'Truck + depot stock', 'Earnings dashboard'],
+    features: ['Depot → vendor deliveries', 'Vendor → depot empties', 'Depot ↔ plant runs', 'Movement history'],
     modules: 'DistributorOS',
-    cta: 'Open distributor app',
+    cta: 'Open driver app',
     app: 'distributor',
   },
   {
@@ -79,12 +79,12 @@ const PLATFORMS: Array<{
     eyebrow: 'Invite only',
     title: 'Web Dashboard',
     description:
-      'Authenticated command centre for brands, distributors, plants, EPRA and platform admins.',
+      'Authenticated command centre for brands, distributors and filling plants.',
     icon: LayoutDashboard,
     iconTone: 'bg-slate-800 text-white',
     ring: 'ring-slate-200',
-    features: ['5 role dashboards', 'Fleet & cylinder map views', 'Compliance reporting', 'Data-dense tables'],
-    modules: 'CylinderControl · ComplianceDesk · Filling Plant App · Super Admin',
+    features: ['3 role dashboards', 'Fleet & cylinder map views', 'Compliance reporting', 'Data-dense tables'],
+    modules: 'CylinderControl · ComplianceDesk · Filling Plant App',
     cta: 'Sign in to dashboard',
   },
 ];
@@ -93,7 +93,7 @@ const STATS = [
   { label: 'Brands', value: '6', icon: Flame },
   { label: 'Counties', value: '47', icon: MapPin },
   { label: 'EPRA ready', value: '100%', icon: ShieldCheck },
-  { label: 'Metrics views', value: '5 roles', icon: BarChart3 },
+  { label: 'Metrics views', value: '3 roles', icon: BarChart3 },
 ];
 
 export default function PlatformSelectorPage() {
@@ -106,7 +106,7 @@ export default function PlatformSelectorPage() {
               <Flame className="h-5 w-5" aria-hidden />
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-bold tracking-tight text-slate-900">LPGINTELLIGENCE</span>
+              <span className="block text-sm font-bold tracking-tight text-slate-900">LPGINTEL</span>
               <span className="block text-[11px] text-slate-500">LPG distribution coordination · Kenya</span>
             </span>
           </Link>
@@ -227,7 +227,7 @@ export default function PlatformSelectorPage() {
 
       <footer className="border-t border-slate-300 py-6">
         <p className="mx-auto max-w-6xl px-4 text-xs text-slate-500 sm:px-6">
-          © 2026 LPGINTELLIGENCE. All rights reserved.
+          © 2026 LPGINTEL. All rights reserved.
         </p>
       </footer>
     </div>

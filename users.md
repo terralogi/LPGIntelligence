@@ -1,4 +1,4 @@
-# LPGINTELLIGENCE Web Portal — Users and Workflows
+# LPGINTEL Web Portal — Users and Workflows
 
 ## Scope and status
 

@@ -44,9 +44,9 @@
     "name": "Grace Njeri",
     "email": "grace@demo.lpgintel.test",
     "role_label": "Platform Administrator",
-    "organization": "LPGINTELLIGENCE",
+    "organization": "LPGINTEL",
     "memberships": [
-      { "role": "admin", "organization": "LPGINTELLIGENCE" }
+      { "role": "admin", "organization": "LPGINTEL" }
     ]
   },
   {

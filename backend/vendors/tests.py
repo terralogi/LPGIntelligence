@@ -115,6 +115,54 @@ class TestVendorMutations:
         vendor.refresh_from_db()
         assert vendor.is_verified is True
 
+    def test_vendor_can_link_an_approved_depot(self, execute_query, user):
+        from core.factories import DistributorFactory
+
+        vendor = VendorFactory(user=user)
+        depot = DistributorFactory(is_approved=True)
+
+        result = execute_query(
+            """
+            mutation SetDepot($number: String!) {
+              setVendorDepot(depotRegistrationNumber: $number) {
+                ok
+                vendor {
+                  id
+                  distributor { id businessName registrationNumber }
+                }
+              }
+            }
+            """,
+            {"number": depot.registration_number},
+        )
+        assert result.errors is None
+        assert result.data["setVendorDepot"]["ok"] is True
+        assert (
+            result.data["setVendorDepot"]["vendor"]["distributor"]["id"]
+            == str(depot.pk)
+        )
+        vendor.refresh_from_db()
+        assert vendor.distributor_id == depot.pk
+
+    def test_vendor_depot_must_be_approved(self, execute_query, user):
+        from core.factories import DistributorFactory
+
+        vendor = VendorFactory(user=user)
+        depot = DistributorFactory(is_approved=False)
+
+        result = execute_query(
+            """
+            mutation SetDepot($number: String!) {
+              setVendorDepot(depotRegistrationNumber: $number) { ok }
+            }
+            """,
+            {"number": depot.registration_number},
+        )
+        assert result.errors is not None
+        assert "not been approved" in str(result.errors[0])
+        vendor.refresh_from_db()
+        assert vendor.distributor_id is None
+
 
 @pytest.mark.django_db
 class TestVendorQueries:

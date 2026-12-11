@@ -7,6 +7,7 @@ from django.utils import timezone
 from .models import Vendor
 from brands.schema import BrandType
 from cylinders.schema import CylinderInventoryType
+from distributors.models import Distributor
 
 
 class VendorType(DjangoObjectType):
@@ -135,6 +136,41 @@ class VerifyVendor(graphene.Mutation):
         return VerifyVendor(vendor=vendor, ok=True)
 
 
+class SetVendorDepot(graphene.Mutation):
+    """Link the signed-in vendor to an approved depot."""
+
+    class Arguments:
+        depot_registration_number = graphene.String(required=True)
+
+    vendor = graphene.Field(VendorType)
+    ok = graphene.Boolean()
+
+    def mutate(root, info, depot_registration_number):
+        user = _require_auth(info)
+        vendor = Vendor.objects.filter(user=user).first()
+        if vendor is None:
+            raise ValueError("No vendor profile found for this account.")
+
+        registration_number = depot_registration_number.strip()
+        if not registration_number:
+            raise ValueError("Enter your depot registration number.")
+
+        depot = Distributor.objects.filter(
+            registration_number__iexact=registration_number
+        ).first()
+        if depot is None:
+            raise ValueError("No depot matches that registration number.")
+        if not depot.is_approved:
+            raise ValueError("That depot has not been approved yet.")
+
+        if vendor.distributor_id != depot.pk:
+            vendor.distributor = depot
+            vendor.save(update_fields=["distributor", "updated_at"])
+
+        return SetVendorDepot(vendor=vendor, ok=True)
+
+
 class Mutation(graphene.ObjectType):
     register_vendor = RegisterVendor.Field()
     verify_vendor = VerifyVendor.Field()
+    set_vendor_depot = SetVendorDepot.Field()

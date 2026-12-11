@@ -7,12 +7,12 @@ import { usePwaInstall } from '@/components/pwa/PwaInstallProvider';
 
 const APPS = {
   vendor: {
-    name: 'LPGINTELLIGENCE Vendor',
+    name: 'LPGINTEL Vendor',
     icon: '/icons/vendor-192.png',
     guide: '/vendor/install',
   },
   distributor: {
-    name: 'LPGINTELLIGENCE Distributor',
+    name: 'LPGINTEL Driver',
     icon: '/icons/distributor-192.png',
     guide: '/distributor/install',
   },

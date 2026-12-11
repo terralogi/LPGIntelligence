@@ -8,14 +8,14 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Demo experience',
-  description: 'Explore fictional LPGINTELLIGENCE demo accounts and sample workspaces.',
+  description: 'Explore fictional LPGINTEL demo accounts and sample workspaces.',
 };
 
 const DEMO_FLOWS = [
   { step: '01', title: 'Place an order', body: 'A vendor prepares a stock request with full and empty cylinders.' },
   { step: '02', title: 'Dispatch delivery', body: 'A depot accepts the order, assigns a driver and publishes a route.' },
   { step: '03', title: 'Record delivery', body: 'The driver completes stops, records exceptions and returns empties.' },
-  { step: '04', title: 'Review operations', body: 'Brand, plant, EPRA and admin views trace the same demo records.' },
+  { step: '04', title: 'Review operations', body: 'Brand, depot and plant views trace the same demo records.' },
 ];
 
 const PREVIEWS = [
@@ -51,7 +51,7 @@ export default async function DemoPage() {
           </span>
           <div className="leading-tight">
             <p className="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900">
-              LPGINTELLIGENCE
+              LPGINTEL
               <span className="rounded-full bg-amber-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                 Demo
               </span>
@@ -197,7 +197,7 @@ export default async function DemoPage() {
           </div>
           <p className="mt-3 text-[11px] text-slate-500">
             Module coverage: RetailConnect (vendor), DistributorOS (distributor),
-            CylinderControl, ComplianceDesk, Filling Plant App and Super Admin (management
+            CylinderControl, ComplianceDesk and Filling Plant App (management
             workspaces). Data &amp; Intelligence is planned.
           </p>
         </section>

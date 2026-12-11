@@ -4,9 +4,9 @@ import { Boxes, ClipboardList, Route as RouteIcon, User } from 'lucide-react';
 import { PwaShell } from '@/components/pwa/PwaShell';
 
 const NAV = [
-  { href: '/distributor/routes', label: 'Routes', icon: RouteIcon },
-  { href: '/distributor/orders', label: 'Orders', icon: ClipboardList },
-  { href: '/distributor/inventory', label: 'Inventory', icon: Boxes },
+  { href: '/distributor/routes', label: 'Trips', icon: RouteIcon },
+  { href: '/distributor/orders', label: 'Movements', icon: ClipboardList },
+  { href: '/distributor/inventory', label: 'Depot', icon: Boxes },
   { href: '/distributor/profile', label: 'Profile', icon: User },
 ];
 

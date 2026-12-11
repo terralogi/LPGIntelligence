@@ -5,7 +5,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // LPGINTELLIGENCE brand system — deep blue trust + flame orange energy.
+        // LPGINTEL brand system — deep blue trust + flame orange energy.
         primary: {
           50: '#eef3f9',
           100: '#d9e4f1',

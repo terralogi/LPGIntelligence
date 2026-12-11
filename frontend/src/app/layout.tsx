@@ -19,8 +19,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'LPGINTELLIGENCE · LPG Distribution Platform',
-    template: '%s · LPGINTELLIGENCE',
+    default: 'LPGINTEL · LPG Distribution Platform',
+    template: '%s · LPGINTEL',
   },
   description:
     'Multi-platform LPG distribution coordination for Kenya — vendor ordering, distributor delivery and regulator-grade compliance.',

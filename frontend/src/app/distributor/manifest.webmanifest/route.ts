@@ -5,10 +5,10 @@ export function GET(request: Request) {
   const appId = new URL('/distributor/', origin).href;
   const manifest = {
     id: appId,
-    name: 'LPGINTELLIGENCE Distributor',
-    short_name: 'LPG Distributor',
+    name: 'LPGINTEL Driver',
+    short_name: 'LPG Driver',
     description:
-      'Work assigned delivery routes, record cylinder exchanges and reconcile truck stock.',
+      'Move cylinders between the depot, vendors and filling plants.',
     start_url: '/distributor/routes',
     scope: '/distributor/',
     display: 'standalone',

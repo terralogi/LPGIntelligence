@@ -7,14 +7,14 @@ import { getAppMode } from '@/lib/app-mode-server';
 export const metadata: Metadata = {
   title: {
     default: 'Vendor',
-    template: '%s · LPGINTELLIGENCE Vendor',
+    template: '%s · LPGINTEL Vendor',
   },
-  applicationName: 'LPGINTELLIGENCE Vendor',
+  applicationName: 'LPGINTEL Vendor',
   manifest: '/vendor/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'LPGINTELLIGENCE Vendor',
+    title: 'LPGINTEL Vendor',
   },
   icons: {
     icon: '/icons/vendor-192.png',
@@ -27,7 +27,12 @@ export const viewport: Viewport = {
 };
 
 // Setup and install guides are public entry points, even in live mode.
-const PUBLIC_VENDOR_PATHS = ['/vendor/onboarding', '/vendor/install'];
+const PUBLIC_VENDOR_PATHS = [
+  '/vendor/onboarding',
+  '/vendor/signup',
+  '/vendor/signin',
+  '/vendor/install',
+];
 
 function isPublicVendorPath(pathname: string) {
   if (pathname === '/vendor') return true;

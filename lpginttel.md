@@ -1,4 +1,4 @@
-# LPGINTELLIGENCE - Multi-Platform LPG Distribution System
+# LPGINTEL - Multi-Platform LPG Distribution System
 
 A complete multi-sided LPG distribution coordination platform for Kenya (East Africa).
 
@@ -171,7 +171,7 @@ A complete multi-sided LPG distribution coordination platform for Kenya (East Af
 
 ## 🧩 Reusable Components
 
-### Custom LPGINTELLIGENCE Components
+### Custom LPGINTEL Components
 - **StatusBadge** - Color-coded order status
 - **MobileHeader** - Consistent mobile header
 - **MobileNav** - Bottom navigation for mobile apps
@@ -248,4 +248,4 @@ Visit the platform selector at **/** to access:
 
 ---
 
-© 2026 LPGINTELLIGENCE. All rights reserved.
+© 2026 LPGINTEL. All rights reserved.

@@ -65,7 +65,7 @@ export const PERSONAS: Persona[] = [
     name: 'Grace Njeri',
     firstName: 'Grace',
     email: 'grace@demo.lpgintel.test',
-    memberships: [{ role: 'admin', organization: 'LPGINTELLIGENCE' }],
+    memberships: [{ role: 'admin', organization: 'LPGINTEL' }],
   },
   {
     key: 'u-peter',

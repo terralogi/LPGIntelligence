@@ -55,3 +55,45 @@ class Distributor(TimestampedModel):
 
     def __str__(self):
         return self.business_name
+
+
+class Driver(TimestampedModel):
+    """A depot driver who moves cylinders for a distributor."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="driver_profile"
+    )
+    distributor = models.ForeignKey(
+        Distributor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="drivers",
+    )
+    full_name = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=15, validators=[phone_validator])
+    licence_number = models.CharField(max_length=50, unique=True)
+    vehicle = models.ForeignKey(
+        "routing.Vehicle",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="drivers",
+    )
+
+    is_active = models.BooleanField(default=True)
+    is_approved = models.BooleanField(default=False)
+    approval_date = models.DateField(null=True, blank=True)
+    phone_verified = models.BooleanField(default=False)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "drivers"
+        ordering = ["full_name"]
+        indexes = [
+            models.Index(fields=["distributor", "is_approved"]),
+            models.Index(fields=["is_active"]),
+        ]
+
+    def __str__(self):
+        return f"{self.full_name} ({self.distributor})"

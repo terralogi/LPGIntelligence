@@ -14,7 +14,7 @@ export const PWA_APPS: Record<
   }
 > = {
   vendor: {
-    name: 'LPGINTELLIGENCE Vendor',
+    name: 'LPGINTEL Vendor',
     shortName: 'Vendor app',
     description: 'Order stock, track deliveries and manage cylinders from your home screen.',
     icon: '/icons/vendor-192.png',
@@ -24,9 +24,9 @@ export const PWA_APPS: Record<
     scope: '/vendor/',
   },
   distributor: {
-    name: 'LPGINTELLIGENCE Distributor',
-    shortName: 'Distributor app',
-    description: 'Work assigned routes, record deliveries and reconcile truck stock offline.',
+    name: 'LPGINTEL Driver',
+    shortName: 'Driver app',
+    description: 'Move cylinders between the depot, vendors and filling plants.',
     icon: '/icons/distributor-192.png',
     home: '/distributor/routes',
     guide: '/distributor/install',

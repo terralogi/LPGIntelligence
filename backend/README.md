@@ -137,6 +137,14 @@ See [QUICKSTART.md](QUICKSTART.md) for detailed setup and development guide.
   the canonical cylinder brands and prices used by vendor/customer onboarding.
   Registration creates real accounts; phone verification stays pending until an
   SMS provider is configured, and distributor accounts require staff approval.
+- **Driver onboarding**: `registerDriver` creates the driver account; the driver
+  then links an approved depot from their profile with `setDriverDepot`.
+  Changing depot resets approval, and `approveDriver` lets the depot owner or
+  platform staff approve the driver. `myDriver` / `myDriverTransfers` expose the
+  driver workspace and movement history; movements use
+  `recordInventoryTransfer` for depot↔vendor and depot↔plant handoffs.
+- **Vendor depot link**: `setVendorDepot` links a signed-in vendor to an approved
+  depot by registration number from the vendor profile.
 
 ## 🔌 API Example
 

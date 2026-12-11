@@ -1,19 +1,19 @@
-# LPGINTELLIGENCE Vendor & Distributor PWAs
+# LPGINTEL Vendor & Distributor PWAs
 
 ## 1. Purpose and delivery status
 
 Design specification for two installable, mobile-first Progressive Web Apps:
 
-- **LPGINTELLIGENCE Vendor:** gas-shop owners ordering stock, receiving deliveries, tracking cylinders, and managing payments.
-- **LPGINTELLIGENCE Distributor:** delivery drivers working through assigned routes, recording cylinder exchanges, and reconciling deliveries.
+- **LPGINTEL Vendor:** gas-shop owners ordering stock, receiving deliveries, tracking cylinders, and managing payments.
+- **LPGINTEL Distributor:** delivery drivers working through assigned routes, recording cylinder exchanges, and reconciling deliveries.
 
-Retain the clean, practical LPGINTELLIGENCE identity: Uber Freight-inspired operational clarity with M-Pesa-familiar payment language and Kenyan business context.
+Retain the clean, practical LPGINTEL identity: Uber Freight-inspired operational clarity with M-Pesa-familiar payment language and Kenyan business context.
 
 **This document is a proposed PWA design and implementation handoff, not a completed PWA conversion.** It does not add manifests, service workers, authentication, payment integrations, or server synchronization. Existing customer screens, including manually edited files, remain unchanged.
 
 ### Existing foundation
 
-The repository uses React, Vite, Tailwind, React Router, Inter, and Lucide icons. Existing screens live in `src/app/pages/vendor/` and `src/app/pages/distributor/`; navigation is defined in `src/app/routes.tsx` and `src/app/components/lpgintelligence/MobileNav.tsx`.
+The repository uses React, Vite, Tailwind, React Router, Inter, and Lucide icons. Existing screens live in `src/app/pages/vendor/` and `src/app/pages/distributor/`; navigation is defined in `src/app/routes.tsx` and `src/app/components/LPGINTEL/MobileNav.tsx`.
 
 The reviewed vendor home uses representative stock and order data. The reviewed distributor route screen has a map placeholder and a simulated delivery checklist. These must not be presented as live tracking, optimized routing, verified payments, or completed proof of delivery.
 
@@ -120,7 +120,7 @@ Never silently submit an old draft when connectivity returns. Revalidate prices,
 
 Show invoice, merchant identity, amount, and phone number before **Request M-Pesa prompt**. Accept `07…`, `01…`, and `+254…` Kenyan formats where valid and normalize for submission.
 
-States: **Ready → Requesting prompt → Waiting for payment → Verified paid**, with **Cancelled**, **Timed out**, and **Verification pending** alternatives. Never request an M-Pesa PIN inside LPGINTELLIGENCE. Do not automatically retry a charge after a timeout; check the existing transaction first.
+States: **Ready → Requesting prompt → Waiting for payment → Verified paid**, with **Cancelled**, **Timed out**, and **Verification pending** alternatives. Never request an M-Pesa PIN inside LPGINTEL. Do not automatically retry a charge after a timeout; check the existing transaction first.
 
 Online payment requests and verification require a secure backend. Offline users may view cached receipts marked with their last refresh time, but cannot initiate payment or mark an invoice paid. A manually entered transaction reference is “Awaiting verification.”
 
@@ -154,7 +154,7 @@ Use “Assigned route” unless a real routing service has optimized it. Label s
 ### Core flow: complete a delivery
 
 1. **View stop:** shop, phone, landmark, order, expected load, payment terms.
-2. **Open navigation:** launch an external maps link with explicit destination; retain LPGINTELLIGENCE task state.
+2. **Open navigation:** launch an external maps link with explicit destination; retain LPGINTEL task state.
 3. **Start delivery:** driver confirms arrival while parked.
 4. **Record exchange:** scan or manually enter full cylinders delivered and empties collected, grouped by brand and size.
 5. **Record evidence:** photo and recipient name/signature where required by agreed business policy; explain consent and alternatives.
@@ -181,7 +181,7 @@ Reuse one codebase, but publish distinct app identities:
 
 | Property | Vendor | Distributor |
 | --- | --- | --- |
-| Name | LPGINTELLIGENCE Vendor | LPGINTELLIGENCE Distributor |
+| Name | LPGINTEL Vendor | LPGINTEL Distributor |
 | Manifest URL | `/vendor/manifest.webmanifest` | `/distributor/manifest.webmanifest` |
 | Stable manifest ID | `/vendor/` | `/distributor/` |
 | Start URL | `/vendor/home` | `/distributor/routes` |
@@ -189,7 +189,7 @@ Reuse one codebase, but publish distinct app identities:
 | Display | `standalone` | `standalone` |
 | Theme / background | `#1B4578` / `#F5F7FA` | `#1B4578` / `#F5F7FA` |
 
-Provide distinct labeled icons in 192px and 512px sizes, maskable variants, and an Apple touch icon. Use LPGINTELLIGENCE's flame with a shop/truck role distinction; do not rely on color alone.
+Provide distinct labeled icons in 192px and 512px sizes, maskable variants, and an Apple touch icon. Use LPGINTEL's flame with a shop/truck role distinction; do not rely on color alone.
 
 Serve role-specific HTML entry responses, or an equivalent tested manifest-selection mechanism, so direct visits and SPA role switches expose the correct manifest and metadata before installation. A single global manifest cannot deliver both identities.
 
@@ -198,7 +198,7 @@ Register separate workers at `/vendor/sw.js` and `/distributor/sw.js`, each with
 ### Install and update UX
 
 - Installation is optional; all essential supported flows remain usable in the browser.
-- Offer **Install LPGINTELLIGENCE Vendor/Distributor** after engagement, with “Not now.”
+- Offer **Install LPGINTEL Vendor/Distributor** after engagement, with “Not now.”
 - On supported Android/Chromium browsers, use the actual install event; do not show an active native-install button when unavailable.
 - On iOS/iPadOS, show applicable Share → Add to Home Screen instructions; do not promise a native install prompt.
 - Hide the offer in standalone mode; acknowledge browser differences and enterprise restrictions.
@@ -269,7 +269,7 @@ Minimize phone numbers and customer details on lock screens. Protect evidence an
 
 ## 10. Shared components and required states
 
-Reuse existing LPGINTELLIGENCE cards, badges, buttons, headers, and navigation where suitable; add:
+Reuse existing LPGINTEL cards, badges, buttons, headers, and navigation where suitable; add:
 
 | Component | Required behavior |
 | --- | --- |

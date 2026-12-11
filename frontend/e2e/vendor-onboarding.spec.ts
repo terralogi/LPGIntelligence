@@ -5,10 +5,24 @@ test.use({
   permissions: ['geolocation'],
 });
 
-test('bare vendor entry sends signed-out visitors to onboarding', async ({
+test('bare vendor entry opens sign-in, with sign-up leading to onboarding', async ({
   page,
 }) => {
   await page.goto('/vendor');
+  await expect(page).toHaveURL(/\/vendor\/signin$/);
+  await expect(
+    page.getByRole('heading', { name: 'Sign in to your shop' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Primary' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: /Sign up \/ create a shop account/ }),
+  ).toHaveAttribute('href', '/vendor/signup');
+
+  await page
+    .getByRole('link', { name: /Sign up \/ create a shop account/ })
+    .click();
   await expect(page).toHaveURL(/\/vendor\/onboarding$/);
   await expect(
     page.getByRole('heading', { name: 'Sell more gas. Never run dry.' }),
@@ -22,6 +36,9 @@ test('vendor onboarding is public in live mode', async ({ page }) => {
     page.getByRole('heading', { name: 'Sell more gas. Never run dry.' }),
   ).toBeVisible();
   await expect(page.getByText('Sign in to the vendor app')).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Sign in to your shop' }),
+  ).toHaveAttribute('href', '/vendor/signin');
 
   await page.getByRole('button', { name: 'Get started' }).click();
   await expect(
@@ -67,6 +84,23 @@ test('vendor onboarding registers a real shop and signs in', async ({
   await page.waitForURL('**/vendor/home');
   await expect(page.getByRole('heading', { name: /Habari, E2E/ })).toBeVisible();
   await expect(page.getByText('E2E Vendor Shop')).toBeVisible();
+
+  // A registered vendor never sees onboarding again.
+  await page.goto('/vendor/onboarding');
+  await expect(page).toHaveURL(/\/vendor\/home$/);
+  await page.goto('/vendor');
+  await expect(page).toHaveURL(/\/vendor\/home$/);
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/vendor\/home$/);
+
+  // Signing back in through the vendor sign-in route returns to the workspace.
+  await page.request.post('/api/auth/logout');
+  await page.goto('/vendor/signin');
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password').fill('securepass123');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL('**/vendor/home');
+  await expect(page.getByRole('heading', { name: /Habari, E2E/ })).toBeVisible();
 });
 
 test('vendor install guide is public in live mode', async ({ page }) => {

@@ -1,4 +1,4 @@
-# LPGINTELLIGENCE Frontend
+# LPGINTEL Frontend
 
 Multi-platform LPG distribution UI for Kenya — **Vendor PWA**, **Distributor PWA** and the
 **Web Dashboard** — built with Next.js 14 App Router, TypeScript, Tailwind CSS and Recharts.
@@ -46,7 +46,10 @@ actor).
 | Landing | `/` | Public landing page (hero, roles, platforms, modules, FAQs, get started) |
 | Selector | `/platforms` | Internal platform chooser |
 | Customer | `/customer/onboarding` | Public live-brand catalogue (ordering connects when customer accounts launch) |
-| Vendor PWA | `/vendor/onboarding` | Public 4-step registration: account, shop, GPS and brand selection |
+| Vendor PWA | `/vendor` | Entry router: existing vendors → home, signed-out → sign-in, signed-in without shop → onboarding |
+| | `/vendor/onboarding` | Public 4-step registration: account, shop, GPS and brand selection; signed-in vendors redirect home |
+| | `/vendor/signin` | Existing-vendor sign-in (default entry) |
+| | `/vendor/signup` | Alias for vendor onboarding |
 | | `/vendor/home` | Live vendor home in live mode; demo fixtures in demo mode |
 | | `/vendor/orders` | Searchable Active / Completed / Drafts orders (live reads) |
 | | `/vendor/new-order` | 4-step order flow with live order creation; WhatsApp share |
@@ -54,16 +57,20 @@ actor).
 | | `/vendor/scanner` | Live cylinder lookup; scan recording is a preview |
 | | `/vendor/payments` | Live balances and transactions; M-Pesa initiation is a preview |
 | | `/vendor/inventory` | Live stock table, filters, low-stock alerts |
-| | `/vendor/profile` | Live shop profile; settings and install |
+| | `/vendor/profile` | Live shop profile, depot link; settings and install |
 | | `/vendor/install` | Device-specific install guide (Android, iOS, desktop) |
-| Distributor PWA | `/distributor/onboarding` | Public 4-step registration: account, company and fleet |
-| | `/distributor/pending` | Post-registration pending-approval screen |
-| | `/distributor/routes` | Map/list route + delivery checklist |
-| | `/distributor/orders` | Assigned deliveries with status filters |
-| | `/distributor/inventory` | Truck / depot stock + transfers |
-| | `/distributor/profile` | Driver performance, earnings, vehicle, install |
+| Driver app | `/distributor` | Entry router: approved driver → trips, pending → pending, no depot → profile, signed-out → sign-in, signed-in without driver profile → onboarding |
+| | `/distributor/onboarding` | Public 3-step driver registration (account, name, licence); depot is linked from the profile |
+| | `/distributor/signin` | Driver sign-in (default entry) |
+| | `/distributor/signup` | Alias for driver onboarding |
+| | `/distributor/pending` | Driver pending depot approval |
+| | `/distributor/routes` | Today’s assigned trips (depot routes and stops) |
+| | `/distributor/orders` | Record and review depot ↔ vendor / plant cylinder movements |
+| | `/distributor/inventory` | Depot full/empty cylinder stock |
+| | `/distributor/profile` | Driver, licence, depot link/change, vehicle and install |
 | | `/distributor/install` | Device-specific install guide |
 | Web Dashboard | `/dashboard` | Live sign-in, demo account chooser and workspace entry |
+| | `/dashboard/signin/[role]` | Dedicated role sign-in for brand, depot and plant teams |
 | | `/dashboard/brand-manager` | KPIs, revenue, regions, sizes, tracking map |
 | | `/dashboard/distributor-manager` | Fleet map, kanban, vendors, payments |
 | | `/dashboard/plant-operator` | Capacity, production, refill queue, inspections |
@@ -93,7 +100,7 @@ Backend implementation modules: `brands`, `cylinders`, `orders`, `payments`, `ve
 `APP_MODE=demo` (or enter through `/demo`) for the demo experience. Demo mode shows a
 persistent banner, a Demo badge in
 workspace/app headers, and a Reset demo action. Demo browser data uses the isolated
-`lpgintelligence:demo:v1:` namespace. Live mode never shows demo fixtures. The vendor PWA
+`LPGINTEL:demo:v1:` namespace. Live mode never shows demo fixtures. The vendor PWA
 is wired to live GraphQL reads (profile, inventory, orders, payments, brands and
 cylinders) and live order creation. Distributor, customer and workspace screens still
 render an honest “not connected in this build” state until their live backend contracts

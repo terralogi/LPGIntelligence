@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LPGINTELLIGENCE UX foundation:
+/* LPGINTEL UX foundation:
    - Inter for every weight (loaded via next/font)
    - 8px spacing grid, 44px minimum touch targets
    - visible focus rings, 16px inputs to stop iOS zoom

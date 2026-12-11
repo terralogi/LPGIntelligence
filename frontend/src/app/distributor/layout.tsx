@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { DistributorShell } from '@/components/mobile/DistributorShell';
-import { LiveNotConnected } from '@/components/mode/LiveNotConnected';
+import { DriverLiveGate } from '@/components/driver/DriverLiveGate';
 import { getAppMode } from '@/lib/app-mode-server';
 
 // Onboarding and install guides are public entry points, even in live mode.
 const PUBLIC_DISTRIBUTOR_PATHS = [
   '/distributor/onboarding',
+  '/distributor/signup',
+  '/distributor/signin',
   '/distributor/pending',
   '/distributor/install',
 ];
@@ -20,15 +22,15 @@ function isPublicDistributorPath(pathname: string) {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Distributor',
-    template: '%s · LPGINTELLIGENCE Distributor',
+    default: 'Driver',
+    template: '%s · LPGINTEL Driver',
   },
-  applicationName: 'LPGINTELLIGENCE Distributor',
+  applicationName: 'LPGINTEL Driver',
   manifest: '/distributor/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'LPGINTELLIGENCE Distributor',
+    title: 'LPGINTEL Driver',
   },
   icons: {
     icon: '/icons/distributor-192.png',
@@ -44,7 +46,7 @@ export default function DistributorLayout({ children }: { children: React.ReactN
   const pathname = headers().get('x-pathname') ?? '';
 
   if (getAppMode() === 'live' && !isPublicDistributorPath(pathname)) {
-    return <LiveNotConnected area="distributor app" />;
+    return <DriverLiveGate>{children}</DriverLiveGate>;
   }
   return <DistributorShell>{children}</DistributorShell>;
 }

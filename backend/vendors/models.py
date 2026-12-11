@@ -40,6 +40,14 @@ class Vendor(TimestampedModel):
         blank=True,
         help_text="Cylinder brands this shop sells.",
     )
+    distributor = models.ForeignKey(
+        "distributors.Distributor",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="vendors",
+        help_text="Depot that supplies this shop.",
+    )
 
     # Contact
     owner_name = models.CharField(max_length=100, blank=True, default="")

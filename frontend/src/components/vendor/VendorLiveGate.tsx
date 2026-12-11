@@ -1,10 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@apollo/client';
 
 import { VendorShell } from '@/components/mobile/VendorShell';
-import { LiveNotConnected } from '@/components/mode/LiveNotConnected';
 import { PortalDataValueProvider } from '@/lib/data/DataProvider';
 import type { DemoDataset } from '@/lib/data/provider-types';
 import {
@@ -42,13 +41,34 @@ export function VendorLiveGate({ children }: { children: React.ReactNode }) {
     [data],
   );
 
+  const authError = error?.graphQLErrors.some((item) =>
+    /authentication required|not authenticated/i.test(item.message),
+  );
+  const retriedRef = useRef(false);
+
+  useEffect(() => {
+    if (!error || authError || mapped || loading || retriedRef.current) return;
+    retriedRef.current = true;
+    const timer = window.setTimeout(() => {
+      void refetch();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [authError, error, loading, mapped, refetch]);
+
   if (loading && !mapped) return <VendorLoading />;
   if (!mapped) {
-    const authError = error?.graphQLErrors.some((item) =>
-      /authentication required|not authenticated/i.test(item.message),
-    );
     if (authError) return <VendorSignIn />;
-    if (error) return <LiveNotConnected area="vendor app" />;
+    if (error) {
+      return (
+        <VendorLoadError
+          busy={loading}
+          onRetry={() => {
+            retriedRef.current = true;
+            void refetch();
+          }}
+        />
+      );
+    }
     return <VendorNoProfile />;
   }
 
@@ -78,6 +98,44 @@ function VendorLoading() {
   );
 }
 
+function VendorLoadError({
+  busy,
+  onRetry,
+}: {
+  busy: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="grid min-h-screen place-items-center bg-background px-4">
+      <div className="w-full max-w-md rounded-xl border border-slate-300 bg-white p-6 text-center shadow-card">
+        <h1 className="text-lg font-bold text-slate-900">
+          We couldn&apos;t load your shop
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          The server did not respond in time. Your account and shop details are
+          safe — retry, or sign in again if the problem continues.
+        </p>
+        <div className="mt-4 space-y-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={busy}
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
+          >
+            {busy ? 'Retrying…' : 'Retry'}
+          </button>
+          <a
+            href="/dashboard"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Back to portal
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function VendorSignIn() {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4">
@@ -89,7 +147,7 @@ function VendorSignIn() {
         </p>
         <div className="mt-4 space-y-2">
           <a
-            href="/dashboard"
+            href="/vendor/signin"
             className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
           >
             Sign in
@@ -98,7 +156,7 @@ function VendorSignIn() {
             href="/vendor/onboarding"
             className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-primary-200 bg-primary-50 px-4 text-sm font-semibold text-primary-700 hover:bg-primary-100"
           >
-            New vendor? See vendor setup
+            New vendor? Create a shop account
           </a>
           <a
             href="/"
@@ -127,10 +185,16 @@ function VendorNoProfile() {
           to assign a vendor profile, or contact support for help.
         </p>
         <div className="mt-4 space-y-2">
+          <a
+            href="/vendor/onboarding"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
+          >
+            Complete vendor onboarding
+          </a>
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             Sign out
           </button>

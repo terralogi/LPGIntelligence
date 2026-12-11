@@ -25,7 +25,7 @@ export default function VendorInstallPage() {
     <div>
       <MobileHeader
         title="Install app"
-        subtitle="LPGINTELLIGENCE Vendor"
+        subtitle="LPGINTEL Vendor"
         backHref="/vendor/profile"
       />
 

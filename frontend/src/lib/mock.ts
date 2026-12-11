@@ -118,6 +118,11 @@ export const vendor = {
   balanceKes: 12400,
   creditLimitKes: 50000,
   rating: 4.8,
+  depot: {
+    id: 'd-204',
+    businessName: 'Nairobi Central Depot',
+    registrationNumber: 'DREG-000204',
+  },
 };
 
 const lineTotal = (i: OrderItem) => i.unitPriceKes * i.quantity;
