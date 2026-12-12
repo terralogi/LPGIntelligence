@@ -34,8 +34,11 @@ Playwright starts Next on `:3100` automatically and calls the backend via
 `BACKEND_GRAPHQL_URL` (default `http://127.0.0.1:8001/graphql/`; override with
 `E2E_BACKEND_URL`). It signs in as all six demo personas, verifies role-scoped
 workspace routing and denied access, signs each one out and confirms workspace
-links are blocked, and checks the vendor PWA preview. Backend API/JWT coverage
-lives in `../backend/core/test_e2e_personas.py` (personas + business flows) and
+links are blocked, and checks the vendor PWA preview. Browser tests create real
+accounts while they run, then remove them through the demo-only
+`cleanupE2eData` mutation at teardown; global setup also clears stale rows from
+interrupted runs. Backend API/JWT coverage lives in
+`../backend/core/test_e2e_personas.py` (personas + business flows) and
 `../backend/core/test_e2e_actor_journeys.py` (login → activities → logout per
 actor).
 

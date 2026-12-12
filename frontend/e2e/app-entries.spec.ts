@@ -63,7 +63,7 @@ test('driver onboarding joins an approved depot and reaches pending', async ({
   page,
 }) => {
   const stamp = Date.now();
-  const email = `e2e.driver.${stamp}@example.com`;
+  const email = `e2e.driver.${stamp}@e2e.lpgintel.test`;
   const depotRegistration = `DREG-${stamp}`;
   const vehiclePlate = `KDJ${String(stamp).slice(-3)}`;
 
@@ -109,9 +109,9 @@ test('driver onboarding joins an approved depot and reaches pending', async ({
         }
       `,
       variables: {
-        username: `depot-${stamp}@example.com`,
+        username: `e2e.depot.${stamp}@e2e.lpgintel.test`,
         password: 'securepass123',
-        email: `depot-${stamp}@example.com`,
+        email: `e2e.depot.${stamp}@e2e.lpgintel.test`,
         businessName: 'E2E Driver Depot',
         registrationNumber: depotRegistration,
         licenseNumber: `DLIC-${stamp}`,

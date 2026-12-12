@@ -77,6 +77,46 @@ class TestDemoAccounts:
         )
         assert login.errors is not None
 
+    def test_cleanup_e2e_data_deletes_only_test_accounts(
+        self, settings, execute_query
+    ):
+        settings.DEMO_MODE = True
+        User = get_user_model()
+        User.objects.create_user(username="e2e.run@e2e.lpgintel.test")
+        User.objects.create_user(username="depot-123@example.com")
+        User.objects.create_user(username="real-user@example.com")
+
+        result = execute_query("mutation { cleanupE2eData { deleted } }")
+
+        assert result.errors is None
+        assert result.data["cleanupE2eData"]["deleted"] == 2
+        assert not User.objects.filter(
+            username__in=[
+                "e2e.run@e2e.lpgintel.test",
+                "depot-123@example.com",
+            ]
+        ).exists()
+        assert User.objects.filter(username="real-user@example.com").exists()
+
+
+@pytest.mark.django_db
+class TestAdminQueries:
+    def test_admin_users_requires_admin(self, execute_query):
+        result = execute_query("{ adminUsers { id username } }")
+        assert result.errors is not None
+        assert "Admin access required" in str(result.errors[0])
+
+    def test_admin_users_returns_real_accounts(self, execute_query, user):
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        get_user_model().objects.create_user(username="extra-account")
+
+        result = execute_query("{ adminUsers { id username isStaff } }")
+
+        assert result.errors is None
+        usernames = {row["username"] for row in result.data["adminUsers"]}
+        assert {"testuser", "extra-account"} <= usernames
+
 
 @pytest.mark.django_db
 class TestPasswordLogin:

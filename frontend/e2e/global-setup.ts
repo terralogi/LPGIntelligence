@@ -1,5 +1,7 @@
 import { request } from '@playwright/test';
 
+import { cleanupE2eData } from './cleanup';
+
 const backendGraphqlUrl =
   process.env.E2E_BACKEND_URL ??
   process.env.BACKEND_GRAPHQL_URL ??
@@ -7,9 +9,15 @@ const backendGraphqlUrl =
 
 /**
  * Fail fast with an actionable message when the backend stack is missing or
- * DEMO_MODE is off, instead of letting every persona test time out.
+ * DEMO_MODE is off, instead of letting every persona test time out. Also
+ * removes any accounts left behind by an interrupted previous run.
  */
 export default async function globalSetup() {
+  const stale = await cleanupE2eData();
+  if (stale > 0) {
+    console.log(`Removed ${stale} stale e2e account(s) before the run.`);
+  }
+
   const api = await request.newContext();
 
   try {

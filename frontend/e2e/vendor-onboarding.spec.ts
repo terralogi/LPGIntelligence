@@ -50,7 +50,7 @@ test('vendor onboarding registers a real shop and signs in', async ({
   page,
 }) => {
   const stamp = Date.now();
-  const email = `e2e.vendor.${stamp}@example.com`;
+  const email = `e2e.vendor.${stamp}@e2e.lpgintel.test`;
 
   await page.goto('/vendor/onboarding');
   await page.getByRole('button', { name: 'Get started' }).click();

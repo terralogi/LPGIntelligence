@@ -6,7 +6,7 @@ from graphql import GraphQLError
 
 from core import auth
 from core.constants import ROLE_LABELS
-from core.models import UserMembership
+from core.models import AuditLog, UserMembership
 
 from django.contrib.auth import get_user_model
 
@@ -44,6 +44,7 @@ class UserType(DjangoObjectType):
             "is_staff",
             "is_active",
             "date_joined",
+            "last_login",
         )
 
     def resolve_name(root, info):
@@ -63,6 +64,32 @@ class UserType(DjangoObjectType):
 
     def resolve_memberships(root, info):
         return auth.membership_rows(root)
+
+
+class AuditLogType(DjangoObjectType):
+    actor_name = graphene.String()
+    actor_username = graphene.String()
+
+    class Meta:
+        model = AuditLog
+        fields = ("id", "action", "target", "created_at")
+
+    def resolve_actor_name(root, info):
+        if root.actor is None:
+            return "System"
+        return root.actor.get_full_name() or root.actor.get_username()
+
+    def resolve_actor_username(root, info):
+        return root.actor.get_username() if root.actor else "system"
+
+
+def _require_admin(info):
+    user = info.context.user
+    if not user or not user.is_authenticated:
+        raise PermissionError("Authentication required.")
+    if user.is_staff or user.memberships.filter(role="admin").exists():
+        return user
+    raise PermissionError("Admin access required.")
 
 
 def _auth_error(exc: auth.AuthError) -> GraphQLError:
@@ -105,6 +132,10 @@ class GoogleAuth(graphene.Mutation):
 
 class Query(graphene.ObjectType):
     me = graphene.Field(UserType)
+    admin_users = graphene.List(UserType)
+    admin_audit_logs = graphene.List(
+        AuditLogType, limit=graphene.Int(default_value=100)
+    )
     realtime_token = graphene.String(
         description=(
             "Short-lived Supabase JWT for Realtime. Null when Realtime is "
@@ -115,6 +146,14 @@ class Query(graphene.ObjectType):
     def resolve_me(root, info):
         user = info.context.user
         return user if user and user.is_authenticated else None
+
+    def resolve_admin_users(root, info):
+        _require_admin(info)
+        return User.objects.prefetch_related("memberships").order_by("username")
+
+    def resolve_admin_audit_logs(root, info, limit=100):
+        _require_admin(info)
+        return AuditLog.objects.select_related("actor").all()[:limit]
 
     def resolve_realtime_token(root, info):
         user = info.context.user

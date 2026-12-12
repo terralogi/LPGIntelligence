@@ -7,6 +7,7 @@ from django.utils import timezone
 from .models import Vendor
 from brands.schema import BrandType
 from cylinders.schema import CylinderInventoryType
+from core.audit import record_audit
 from distributors.models import Distributor
 
 
@@ -114,6 +115,7 @@ class RegisterVendor(graphene.Mutation):
         vendor.save()
         if brand_ids:
             vendor.brands.set(brand_ids)
+        record_audit(user, "Registered vendor", vendor.business_name)
         return RegisterVendor(vendor=vendor, ok=True)
 
 
@@ -133,6 +135,7 @@ class VerifyVendor(graphene.Mutation):
         vendor = Vendor.objects.get(pk=vendor_id)
         vendor.is_verified = True
         vendor.save(update_fields=["is_verified", "updated_at"])
+        record_audit(user, "Verified vendor", vendor.business_name)
         return VerifyVendor(vendor=vendor, ok=True)
 
 

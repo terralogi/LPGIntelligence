@@ -141,6 +141,10 @@ export function getVisibleWorkspaces(workspaces: Workspace[]): Workspace[] {
   );
 }
 
+export function isInternalWorkspaceRole(role: Role | null): boolean {
+  return role !== null && INTERNAL_WORKSPACE_ROLES.includes(role);
+}
+
 export function roleFromPathname(pathname: string): Role | null {
   return (
     WORKSPACE_ROLES.find(
