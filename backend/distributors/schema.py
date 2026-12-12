@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Distributor, Driver
+from core.audit import record_audit
 from core.models import UserMembership
 from cylinders.models import InventoryTransfer
 from cylinders.schema import CylinderInventoryType, InventoryTransferType
@@ -128,6 +129,7 @@ class RegisterDistributor(graphene.Mutation):
             role="distributor-manager",
             defaults={"organization": dist.business_name, "is_demo": False},
         )
+        record_audit(user, "Registered depot", dist.business_name)
         return RegisterDistributor(distributor=dist, ok=True)
 
 
@@ -148,6 +150,7 @@ class ApproveDistributor(graphene.Mutation):
         dist.is_approved = True
         dist.approval_date = timezone.localdate()
         dist.save(update_fields=["is_approved", "approval_date", "updated_at"])
+        record_audit(user, "Approved depot", dist.business_name)
         return ApproveDistributor(distributor=dist, ok=True)
 
 
@@ -230,6 +233,7 @@ class RegisterDriver(graphene.Mutation):
         )
         driver.full_clean()
         driver.save()
+        record_audit(user, "Registered driver", driver.full_name)
         return RegisterDriver(driver=driver, ok=True)
 
 
@@ -299,6 +303,7 @@ class ApproveDriver(graphene.Mutation):
         driver.is_approved = True
         driver.approval_date = timezone.localdate()
         driver.save(update_fields=["is_approved", "approval_date", "updated_at"])
+        record_audit(user, "Approved driver", driver.full_name)
         return ApproveDriver(driver=driver, ok=True)
 
 

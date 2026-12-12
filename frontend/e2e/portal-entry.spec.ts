@@ -5,7 +5,7 @@ test('an existing vendor signing in through the portal lands in the vendor app',
   request,
 }) => {
   const stamp = Date.now();
-  const email = `e2e.portal.vendor.${stamp}@example.com`;
+  const email = `e2e.portal.vendor.${stamp}@e2e.lpgintel.test`;
 
   await request.post('/api/graphql', {
     data: {

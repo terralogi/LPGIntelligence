@@ -15,6 +15,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 
 from core.auth import AuthError, initials_for, split_name
 from core.constants import ROLE_ORDER
@@ -23,6 +24,7 @@ from core.models import UserMembership
 User = get_user_model()
 
 DEMO_ACCOUNTS_FILE = Path(__file__).with_name("demo_accounts.json")
+E2E_EMAIL_DOMAIN = "e2e.lpgintel.test"
 
 
 def demo_mode_enabled() -> bool:
@@ -144,3 +146,28 @@ def login_demo(account_key: str) -> User:
     if account is None:
         raise AuthError("Unknown demo account.")
     return _seed_demo_user(account)
+
+
+def _e2e_user_filter() -> Q:
+    """Match test accounts without touching demo or real users."""
+    domain = f"@{E2E_EMAIL_DOMAIN}"
+    legacy = Q(username__endswith="@example.com") & (
+        Q(username__startswith="e2e.") | Q(username__startswith="depot-")
+    )
+    return Q(username__endswith=domain) | Q(email__endswith=domain) | legacy
+
+
+def cleanup_e2e_data() -> int:
+    """Delete accounts created by browser tests, cascading their profiles.
+
+    Legacy ``@example.com`` runs are included so old test rows are removed on
+    the next cleanup. Demo accounts use a different reserved domain and are
+    never matched.
+    """
+    if not demo_mode_enabled():
+        raise AuthError("E2E cleanup is only available in demo mode.")
+
+    users = User.objects.filter(_e2e_user_filter()).distinct()
+    count = users.count()
+    users.delete()
+    return count

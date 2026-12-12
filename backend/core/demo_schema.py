@@ -33,6 +33,20 @@ class DemoLogin(graphene.Mutation):
         return cls(token=auth.issue_token(user, info.context), user=user)
 
 
+class CleanupE2EData(graphene.Mutation):
+    """Delete accounts created by browser tests. Demo mode only."""
+
+    deleted = graphene.Int(required=True)
+
+    @classmethod
+    def mutate(cls, root, info):
+        try:
+            deleted = demo.cleanup_e2e_data()
+        except auth.AuthError as exc:
+            raise GraphQLError(str(exc))
+        return cls(deleted=deleted)
+
+
 class Query(graphene.ObjectType):
     demo_accounts = graphene.List(DemoAccountType, required=True)
 
@@ -42,3 +56,4 @@ class Query(graphene.ObjectType):
 
 class Mutation(graphene.ObjectType):
     demo_login = DemoLogin.Field()
+    cleanup_e2e_data = CleanupE2EData.Field()
